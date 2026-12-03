@@ -2,6 +2,7 @@
 import { auth, onAuthStateChanged } from './firebase-config.js';
 import {
   loginWithGoogle,
+  completeGoogleRedirect,
   loginWithEmail,
   registerWithEmail,
   resetPassword,
@@ -206,6 +207,8 @@ import {
     renderAiWelcome();
     bindAuthListeners();
     bindAppListeners();
+
+    completeGoogleRedirect().catch(err => showAuthError(err));
 
     onAuthStateChanged(auth, async fbUser => {
       if (fbUser) {

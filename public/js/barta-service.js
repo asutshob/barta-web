@@ -6,6 +6,8 @@ import {
   storage,
   googleProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
@@ -42,8 +44,25 @@ const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 // --- Auth & User Profile Sync ---
 
 export async function loginWithGoogle() {
-  const result = await signInWithPopup(auth, googleProvider);
-  return syncUserProfile(result.user);
+  googleProvider.setCustomParameters({ prompt: 'select_account' });
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    return syncUserProfile(result.user);
+  } catch (err) {
+    if (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment') {
+      await signInWithRedirect(auth, googleProvider);
+      return null;
+    }
+    throw err;
+  }
+}
+
+export async function completeGoogleRedirect() {
+  const result = await getRedirectResult(auth);
+  if (result && result.user) {
+    return syncUserProfile(result.user);
+  }
+  return null;
 }
 
 export async function loginWithEmail(email, password) {
