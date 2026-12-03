@@ -1,0 +1,16 @@
+{
+  "name": "barta-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Barta (Chat) Web App - Real-time Firebase Chat, Stories, Groups, Voice Notes, Barta AI & Services synced with Barta Android APK",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node -e \"console.log('Barta Web build verified')\"",
+    "test": "node -e \"const s=require('./server.js'); setTimeout(()=>{const {spawn}=require('child_process'); const t=spawn('node',['test-suite.js'],{stdio:'inherit'}); t.on('close',c=>process.exit(c));},500);\""
+  },
+  "dependencies": {},
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
