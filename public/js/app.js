@@ -1,4 +1,4 @@
-// Barta (Chat) Web Application Controller
+// Barta (Chat) Web Application Controller — Synced with Barta(chat)-1.apk
 import { auth, onAuthStateChanged } from './firebase-config.js';
 import {
   loginWithGoogle,
@@ -16,7 +16,6 @@ import {
   resolveOrCreateDirectChannel,
   createGroupChannel,
   updateChannelFields,
-  addGroupMembers,
   leaveGroup,
   listenChannelMessages,
   sendChatMessage,
@@ -42,7 +41,7 @@ import {
   let activeMessages = [];
   let allStories = [];
   let chatFilter = 'all';
-  let replyingTo = null; // { id, text }
+  let replyingTo = null;
   let pendingStoryFile = null;
   let selectedStoryColor = '#0D7377';
   let aiHistory = [];
@@ -52,12 +51,10 @@ import {
   let recordSeconds = 0;
   let typingTimeout = null;
 
-  // Story Viewer State
   let svGroup = null;
   let svIndex = 0;
   let svTimer = null;
 
-  // Unsubscribe handles
   let unsubUsers = null;
   let unsubChannels = null;
   let unsubMessages = null;
@@ -70,13 +67,28 @@ import {
   const pinUnlockInput = document.getElementById('pinUnlockInput');
   const pinUnlockBtn = document.getElementById('pinUnlockBtn');
 
+  // Auth Screen
   const authScreen = document.getElementById('authScreen');
+  const lampCordBtn = document.getElementById('lampCordBtn');
+  const lampHintPill = document.getElementById('lampHintPill');
+  const lampHintText = document.getElementById('lampHintText');
+  const authSubtitleText = document.getElementById('authSubtitleText');
+  const tabLoginLbl = document.getElementById('tabLoginLbl');
+  const tabSignupLbl = document.getElementById('tabSignupLbl');
+  const signInSubmitBtn = document.getElementById('signInSubmitBtn');
   const authError = document.getElementById('authError');
   const signinForm = document.getElementById('signinForm');
   const signupForm = document.getElementById('signupForm');
   const resetForm = document.getElementById('resetForm');
+  const loginPassword = document.getElementById('loginPassword');
+  const toggleLoginPwd = document.getElementById('toggleLoginPwd');
+  const openResetTabBtn = document.getElementById('openResetTabBtn');
+  const backToLoginBtn = document.getElementById('backToLoginBtn');
   const googleSignInBtn = document.getElementById('googleSignInBtn');
+  const bioQuickBtn = document.getElementById('bioQuickBtn');
+  const biometricBtn = document.getElementById('biometricBtn');
 
+  // Main App
   const mainApp = document.getElementById('mainApp');
   const navBtns = document.querySelectorAll('.nav-btn');
   const paneSections = document.querySelectorAll('.pane-section');
@@ -86,13 +98,17 @@ import {
   const broadcastText = document.getElementById('broadcastText');
   const dismissBroadcastBtn = document.getElementById('dismissBroadcastBtn');
 
-  // Chats List
+  // Chats & Groups
   const headerOnlineCount = document.getElementById('headerOnlineCount');
   const chatSearchInput = document.getElementById('chatSearchInput');
   const filterPills = document.querySelectorAll('.pill');
   const miniStoriesStrip = document.getElementById('miniStoriesStrip');
   const chatListContainer = document.getElementById('chatListContainer');
   const newChatBtn = document.getElementById('newChatBtn');
+  const openAiModalBtn = document.getElementById('openAiModalBtn');
+
+  const groupSearchInput = document.getElementById('groupSearchInput');
+  const groupsListContainer = document.getElementById('groupsListContainer');
   const newGroupBtn = document.getElementById('newGroupBtn');
 
   // Chat Room
@@ -150,20 +166,43 @@ import {
   const svViewerCountBtn = document.getElementById('svViewerCountBtn');
   const svViewerCount = document.getElementById('svViewerCount');
 
-  // Contacts, AI, Services, Profile
+  // Services, Contacts, AI
+  const servicesSearchInput = document.getElementById('servicesSearchInput');
+  const servicesContainer = document.getElementById('servicesContainer');
+  const openAiFromServicesBtn = document.getElementById('openAiFromServicesBtn');
   const contactsSearchInput = document.getElementById('contactsSearchInput');
   const contactsListContainer = document.getElementById('contactsListContainer');
+
+  const aiModal = document.getElementById('aiModal');
   const aiMessagesContainer = document.getElementById('aiMessagesContainer');
   const aiForm = document.getElementById('aiForm');
   const aiInput = document.getElementById('aiInput');
   const clearAiBtn = document.getElementById('clearAiBtn');
-  const servicesContainer = document.getElementById('servicesContainer');
 
+  // Profile & Settings
   const myProfileAvatar = document.getElementById('myProfileAvatar');
   const myProfileInitial = document.getElementById('myProfileInitial');
   const myProfileNameDisplay = document.getElementById('myProfileNameDisplay');
-  const myProfileEmailDisplay = document.getElementById('myProfileEmailDisplay');
+  const myProfileBioDisplay = document.getElementById('myProfileBioDisplay');
   const avatarFileInput = document.getElementById('avatarFileInput');
+  const statContactsCount = document.getElementById('statContactsCount');
+  const statChatsCount = document.getElementById('statChatsCount');
+  const statStoriesCount = document.getElementById('statStoriesCount');
+  const idCardName = document.getElementById('idCardName');
+  const idCardCode = document.getElementById('idCardCode');
+  const idCardJoined = document.getElementById('idCardJoined');
+  const copyBartaIdBtn = document.getElementById('copyBartaIdBtn');
+  const idCardScanBox = document.getElementById('idCardScanBox');
+  const viewQrPassBtn = document.getElementById('viewQrPassBtn');
+  const sharePassBtn = document.getElementById('sharePassBtn');
+  const profileQrTopBtn = document.getElementById('profileQrTopBtn');
+  const profileEditTopBtn = document.getElementById('profileEditTopBtn');
+  const openEditProfileModalBtn = document.getElementById('openEditProfileModalBtn');
+  const shareProfileBtn = document.getElementById('shareProfileBtn');
+  const profileGearBtn = document.getElementById('profileGearBtn');
+  const profileSettingsSection = document.getElementById('profileSettingsSection');
+
+  const editProfileModal = document.getElementById('editProfileModal');
   const profileForm = document.getElementById('profileForm');
   const profDisplayName = document.getElementById('profDisplayName');
   const profUsername = document.getElementById('profUsername');
@@ -172,6 +211,10 @@ import {
   const darkModeToggle = document.getElementById('darkModeToggle');
   const configurePinBtn = document.getElementById('configurePinBtn');
   const pinStatusLabel = document.getElementById('pinStatusLabel');
+  const privacyBtn = document.getElementById('privacyBtn');
+  const storageDataBtn = document.getElementById('storageDataBtn');
+  const helpSupportBtn = document.getElementById('helpSupportBtn');
+  const aboutBartaBtn = document.getElementById('aboutBartaBtn');
   const logoutBtn = document.getElementById('logoutBtn');
 
   // Modals
@@ -188,16 +231,27 @@ import {
   const infoModalBody = document.getElementById('infoModalBody');
   const reactionPicker = document.getElementById('reactionPicker');
 
-  // Bangladesh Utility & Emergency Services (from Barta APK)
-  const BANGLADESH_SERVICES = [
-    { ico: '🚨', name: 'National Emergency Service (999)', desc: 'Police, Fire & Ambulance 24/7', url: 'tel:999' },
-    { ico: '📞', name: 'Govt Information & Help (333)', desc: 'Citizen helpline & public services', url: 'tel:333' },
-    { ico: '🚆', name: 'Bangladesh Railway E-Ticket', desc: 'Official train ticket booking portal', url: 'https://eticket.railway.gov.bd' },
-    { ico: '🚌', name: 'BDTickets Bus Booking', desc: 'Intercity bus tickets across Bangladesh', url: 'https://bdtickets.com' },
-    { ico: '✈️', name: 'Biman Bangladesh Airlines', desc: 'Domestic & international flight booking', url: 'https://biman-airlines.com' },
-    { ico: '🎫', name: 'Shohoz Tickets & Travel', desc: 'Bus, launch & event tickets', url: 'https://www.shohoz.com' },
-    { ico: '📚', name: 'NCTB Official Textbooks', desc: 'National curriculum books & PDFs', url: 'https://nctb.gov.bd' },
-    { ico: '🏛️', name: 'BD Land Services Portal', desc: 'Land e-services & mutation records', url: 'https://land.gov.bd' }
+  // --- Services Data (Exact Match to Screenshots 1 & 2) ---
+  const GOVT_SERVICES = [
+    { title: 'ভূমি সেবা', sub: 'জমি সংক্রান্ত সেবা', img: 'assets/logo_bd_govt.jpg', url: 'https://land.gov.bd' },
+    { title: '৩৩৩', sub: 'নাগরিক সেবা', badgeText: '333 📞', url: 'tel:333' },
+    { title: 'NCTB', sub: 'শিক্ষা পোর্টাল', img: 'assets/logo_nctb.jpg', url: 'https://nctb.gov.bd' }
+  ];
+
+  const TRAVEL_SERVICES = [
+    { title: 'বাংলাদেশ রেলওয়ে', sub: 'ই-টিকেট', img: 'assets/logo_railway.jpg', url: 'https://eticket.railway.gov.bd' },
+    { title: 'বিমান বাংলাদেশ এয়ারলাইন্স', sub: 'ফ্লাইট বুকিং', img: 'assets/logo_biman.jpg', url: 'https://biman-airlines.com' },
+    { title: 'সহজ (Shohoz)', sub: 'বাস ও লঞ্চ টিকেট', img: 'assets/logo_shohoz.jpg', url: 'https://www.shohoz.com' }
+  ];
+
+  const EMERGENCY_HELPLINES = [
+    { numBn: '৯৯৯', num: '999', label: 'জাতীয় জরুরি সেবা' },
+    { numBn: '১৬১৬৩', num: '16163', label: 'ফায়ার সার্ভিস ও সিভিল ডিফেন্স' },
+    { numBn: '১০৯', num: '109', label: 'নারী ও শিশু নির্যাতন প্রতিরোধ' },
+    { numBn: '১০৬', num: '106', label: 'দুদক হটলাইন' },
+    { numBn: '১০৯০', num: '1090', label: 'দুর্যোগের আগাম বার্তা' },
+    { numBn: '১৬২৬৩', num: '16263', label: 'স্বাস্থ্য বাতায়ন' },
+    { numBn: '১০৯৮', num: '1098', label: 'শিশু সহায়তা হেল্পলাইন' }
   ];
 
   // --- Init ---
@@ -223,7 +277,6 @@ import {
       }
     });
 
-    // Update presence when tab visibility changes
     document.addEventListener('visibilitychange', () => {
       if (currentUser) {
         setPresence(currentUser.id, !document.hidden).catch(() => {});
@@ -231,13 +284,26 @@ import {
     });
   }
 
+  function applyThemeMode(mode) {
+    let useDark = true;
+    if (mode === 'light') useDark = false;
+    else if (mode === 'system') {
+      useDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    document.body.classList.toggle('dark', useDark);
+    darkModeToggle.checked = useDark;
+    document.querySelectorAll('.theme-seg').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.theme === mode);
+    });
+    localStorage.setItem('barta_theme_mode', mode);
+  }
+
   function initThemeAndPin() {
-    const isDark = localStorage.getItem('barta_dark_mode') === '1';
-    if (isDark) document.body.classList.add('dark');
-    darkModeToggle.checked = isDark;
+    const mode = localStorage.getItem('barta_theme_mode') || 'dark';
+    applyThemeMode(mode);
 
     const savedPin = localStorage.getItem('barta_app_pin');
-    pinStatusLabel.textContent = savedPin ? 'Enabled (4+ digits)' : 'Disabled';
+    pinStatusLabel.textContent = savedPin ? 'App Lock PIN: Enabled' : 'App Lock PIN: Disabled';
     if (savedPin) {
       pinLockOverlay.classList.remove('hidden');
     }
@@ -270,6 +336,7 @@ import {
       usersMap = new Map(users.map(u => [u.id, u]));
       const onlineCnt = users.filter(u => u.isOnline).length;
       headerOnlineCount.textContent = `${users.length} users • ${onlineCnt} online`;
+      statContactsCount.textContent = String(Math.max(0, users.length - 1));
       renderContacts();
       renderChatList();
       if (activeChannelId) updateRoomHeader();
@@ -277,12 +344,16 @@ import {
 
     unsubChannels = listenUserChannels(currentUser.id, channels => {
       allChannels = channels;
+      statChatsCount.textContent = String(channels.length);
       renderChatList();
+      renderGroupsList();
       if (activeChannelId) updateRoomHeader();
     });
 
     unsubStories = listenStories(currentUser.id, stories => {
       allStories = stories;
+      const myStory = stories.find(s => s.isMine);
+      statStoriesCount.textContent = String(myStory ? myStory.items.length : 0);
       renderStories();
     });
 
@@ -303,23 +374,61 @@ import {
 
   // --- Auth Listeners ---
   function bindAuthListeners() {
-    document.querySelectorAll('.auth-tab').forEach(tab => {
+    // Hanging lamp toggle
+    const toggleLamp = () => {
+      const isOn = authScreen.classList.toggle('lamp-on');
+      authScreen.classList.toggle('lamp-off', !isOn);
+      lampHintText.textContent = isOn ? '(Tap cord to turn off)' : '(Tap cord to turn on)';
+    };
+    lampCordBtn.addEventListener('click', toggleLamp);
+    lampHintPill.addEventListener('click', toggleLamp);
+
+    // Language toggle (English / বাংলা)
+    document.querySelectorAll('.lang-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.lang-opt').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const isBn = btn.dataset.lang === 'bn';
+        authSubtitleText.textContent = isBn
+          ? 'বাংলাদেশের প্রথম সহজ ও নিরাপদ চ্যাট প্ল্যাটফর্ম'
+          : 'The first simple & secure chat platform in Bangladesh';
+        tabLoginLbl.textContent = isBn ? 'লগইন' : 'Login';
+        tabSignupLbl.textContent = isBn ? 'সাইন আপ' : 'Sign Up';
+        signInSubmitBtn.textContent = isBn ? 'সাইন ইন করুন' : 'Sign In';
+      });
+    });
+
+    toggleLoginPwd.addEventListener('click', () => {
+      loginPassword.type = loginPassword.type === 'password' ? 'text' : 'password';
+    });
+
+    document.querySelectorAll('.auth-seg-tab').forEach(tab => {
       tab.addEventListener('click', () => {
-        document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.auth-seg-tab').forEach(t => t.classList.remove('active'));
         tab.classList.add('active');
         authError.classList.add('hidden');
         const mode = tab.dataset.authTab;
         signinForm.classList.toggle('hidden', mode !== 'signin');
         signupForm.classList.toggle('hidden', mode !== 'signup');
-        resetForm.classList.toggle('hidden', mode !== 'reset');
+        resetForm.classList.add('hidden');
       });
+    });
+
+    openResetTabBtn.addEventListener('click', () => {
+      signinForm.classList.add('hidden');
+      signupForm.classList.add('hidden');
+      resetForm.classList.remove('hidden');
+    });
+    backToLoginBtn.addEventListener('click', () => {
+      resetForm.classList.add('hidden');
+      signinForm.classList.remove('hidden');
     });
 
     signinForm.addEventListener('submit', async e => {
       e.preventDefault();
       authError.classList.add('hidden');
       try {
-        await loginWithEmail(document.getElementById('loginEmail').value, document.getElementById('loginPassword').value);
+        await loginWithEmail(document.getElementById('loginEmail').value, loginPassword.value);
       } catch (err) {
         showAuthError(err);
       }
@@ -361,12 +470,18 @@ import {
         showAuthError(err);
       }
     });
+
+    const handleBioClick = () => {
+      showToast('Use Email/Password or Google Sign-In on Web (Biometrics applies to Android APK).');
+    };
+    bioQuickBtn.addEventListener('click', handleBioClick);
+    biometricBtn.addEventListener('click', handleBioClick);
   }
 
   function showAuthError(err) {
     let msg = err.message || 'Authentication failed';
     if (err.code === 'auth/unauthorized-domain') {
-      msg = `Domain "${location.hostname}" is not authorized yet in Firebase Console → Authentication → Settings → Authorized domains. Add "${location.hostname}" there or use Email Sign In.`;
+      msg = `Domain "${location.hostname}" is not authorized in Firebase Console → Authentication → Settings → Authorized domains. Add "${location.hostname}" there or use Email Sign In.`;
     }
     authError.textContent = msg;
     authError.classList.remove('hidden');
@@ -374,7 +489,6 @@ import {
 
   // --- App Listeners ---
   function bindAppListeners() {
-    // PIN Lock
     pinUnlockBtn.addEventListener('click', () => {
       const saved = localStorage.getItem('barta_app_pin');
       if (pinUnlockInput.value === saved) {
@@ -385,7 +499,6 @@ import {
       }
     });
 
-    // Navigation Tabs
     navBtns.forEach(btn => {
       btn.addEventListener('click', () => {
         const sec = btn.dataset.section;
@@ -399,8 +512,10 @@ import {
 
     dismissBroadcastBtn.addEventListener('click', () => broadcastBanner.classList.add('hidden'));
 
-    // Chat Filters & Search
     chatSearchInput.addEventListener('input', renderChatList);
+    groupSearchInput.addEventListener('input', renderGroupsList);
+    servicesSearchInput.addEventListener('input', renderServices);
+
     filterPills.forEach(p => {
       p.addEventListener('click', () => {
         filterPills.forEach(x => x.classList.remove('active'));
@@ -410,20 +525,20 @@ import {
       });
     });
 
-    // Modals close buttons
     document.querySelectorAll('[data-close-modal]').forEach(btn => {
       btn.addEventListener('click', () => {
         document.getElementById(btn.dataset.closeModal).classList.add('hidden');
       });
     });
 
-    // New Chat & Create Group
     newChatBtn.addEventListener('click', openNewChatModal);
     newChatSearch.addEventListener('input', renderNewChatModalUsers);
     newGroupBtn.addEventListener('click', openCreateGroupModal);
     createGroupForm.addEventListener('submit', handleCreateGroup);
 
-    // Chat Room Actions
+    openAiModalBtn.addEventListener('click', () => aiModal.classList.remove('hidden'));
+    openAiFromServicesBtn.addEventListener('click', () => aiModal.classList.remove('hidden'));
+
     backToListBtn.addEventListener('click', () => {
       mainApp.classList.remove('room-open');
       activeChannelId = null;
@@ -448,7 +563,6 @@ import {
     roomInfoBtn.addEventListener('click', openRoomInfoModal);
     roomHeaderInfoTrigger.addEventListener('click', openRoomInfoModal);
 
-    // Composer & Typing
     messageInput.addEventListener('input', () => {
       if (!activeChannelId || !currentUser) return;
       setTypingStatus(activeChannelId, currentUser.id, messageInput.value.trim().length > 0);
@@ -474,7 +588,6 @@ import {
 
     cancelReplyBtn.addEventListener('click', clearReply);
 
-    // Media attachment upload
     mediaUploadInput.addEventListener('change', async () => {
       const file = mediaUploadInput.files[0];
       mediaUploadInput.value = '';
@@ -495,7 +608,6 @@ import {
       }
     });
 
-    // Voice Note Recording
     recordVoiceBtn.addEventListener('click', startVoiceRecording);
     stopSendVoiceBtn.addEventListener('click', () => stopVoiceRecording(true));
     cancelVoiceBtn.addEventListener('click', () => stopVoiceRecording(false));
@@ -566,7 +678,6 @@ import {
       }
     });
 
-    // Story Viewer Controls
     svCloseBtn.addEventListener('click', closeStoryViewer);
     svPrevTap.addEventListener('click', () => stepStory(-1));
     svNextTap.addEventListener('click', () => stepStory(1));
@@ -598,7 +709,6 @@ import {
       roomInfoModal.classList.remove('hidden');
     });
 
-    // Contacts Search
     contactsSearchInput.addEventListener('input', renderContacts);
 
     // Barta AI
@@ -635,6 +745,53 @@ import {
       }
     });
 
+    openEditProfileModalBtn.addEventListener('click', () => editProfileModal.classList.remove('hidden'));
+    profileEditTopBtn.addEventListener('click', () => editProfileModal.classList.remove('hidden'));
+    profileGearBtn.addEventListener('click', () => profileSettingsSection.scrollIntoView({ behavior: 'smooth' }));
+
+    const showQrPass = () => {
+      const code = getBartaIdCode(currentUser?.id);
+      infoModalTitle.textContent = 'Barta Digital ID Pass';
+      infoModalBody.innerHTML = `
+        <div style="text-align:center;padding:10px;">
+          <img src="assets/barta_logo_circle.svg" style="width:76px;height:76px;margin-bottom:8px;">
+          <h3>${escapeHtml(currentUser?.displayName || 'Barta User')}</h3>
+          <p style="color:#14D18E;font-weight:800;margin:6px 0;">ID: ${code}</p>
+          <p class="muted-text">${escapeHtml(currentUser?.email || '')}</p>
+        </div>
+      `;
+      roomInfoModal.classList.remove('hidden');
+    };
+    viewQrPassBtn.addEventListener('click', showQrPass);
+    idCardScanBox.addEventListener('click', showQrPass);
+    profileQrTopBtn.addEventListener('click', showQrPass);
+
+    copyBartaIdBtn.addEventListener('click', async () => {
+      const code = getBartaIdCode(currentUser?.id);
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast(`Copied ${code}!`, 'success');
+      } catch (e) {
+        showToast(code, 'success');
+      }
+    });
+
+    const shareProfileFn = async () => {
+      const code = getBartaIdCode(currentUser?.id);
+      const text = `Connect with me on Barta Chat! My Barta ID is ${code}`;
+      if (navigator.share) {
+        try { await navigator.share({ title: 'Barta Profile', text }); return; } catch (e) { /* cancel */ }
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('Profile link copied!', 'success');
+      } catch (e) {
+        showToast(text);
+      }
+    };
+    shareProfileBtn.addEventListener('click', shareProfileFn);
+    sharePassBtn.addEventListener('click', shareProfileFn);
+
     profileForm.addEventListener('submit', async e => {
       e.preventDefault();
       if (!currentUser) return;
@@ -648,6 +805,7 @@ import {
         await updateUserProfile(currentUser.id, updates);
         Object.assign(currentUser, updates);
         updateProfileUi();
+        editProfileModal.classList.add('hidden');
         showToast('Profile saved!', 'success');
       } catch (err) {
         showToast(`Save failed: ${err.message}`, 'error');
@@ -655,9 +813,10 @@ import {
     });
 
     darkModeToggle.addEventListener('change', () => {
-      const on = darkModeToggle.checked;
-      document.body.classList.toggle('dark', on);
-      localStorage.setItem('barta_dark_mode', on ? '1' : '0');
+      applyThemeMode(darkModeToggle.checked ? 'dark' : 'light');
+    });
+    document.querySelectorAll('.theme-seg').forEach(btn => {
+      btn.addEventListener('click', () => applyThemeMode(btn.dataset.theme));
     });
 
     configurePinBtn.addEventListener('click', () => {
@@ -665,7 +824,7 @@ import {
       if (existing) {
         if (confirm('Disable App Lock PIN?')) {
           localStorage.removeItem('barta_app_pin');
-          pinStatusLabel.textContent = 'Disabled';
+          pinStatusLabel.textContent = 'App Lock PIN: Disabled';
           showToast('App Lock disabled', 'success');
         }
         return;
@@ -673,18 +832,30 @@ import {
       const pin = prompt('Enter a 4-digit PIN for Barta App Lock:');
       if (pin && /^\d{4,6}$/.test(pin.trim())) {
         localStorage.setItem('barta_app_pin', pin.trim());
-        pinStatusLabel.textContent = 'Enabled (4+ digits)';
+        pinStatusLabel.textContent = 'App Lock PIN: Enabled';
         showToast('App Lock PIN enabled!', 'success');
       } else if (pin !== null) {
         showToast('PIN must be 4-6 digits', 'error');
       }
     });
 
+    privacyBtn.addEventListener('click', () => {
+      showToast('Privacy synced with your Barta account settings.');
+    });
+    storageDataBtn.addEventListener('click', () => {
+      showToast(`Cached channels: ${allChannels.length}, Stories: ${allStories.length}`);
+    });
+    helpSupportBtn.addEventListener('click', () => {
+      window.open('https://barta.app/support', '_blank');
+    });
+    aboutBartaBtn.addEventListener('click', () => {
+      showToast('Barta (Chat) Web v2.5.0 • Synced with barta-chat-fee98');
+    });
+
     logoutBtn.addEventListener('click', async () => {
       await logoutUser(currentUser?.id);
     });
 
-    // Close reaction picker on outside click
     document.addEventListener('click', e => {
       if (!reactionPicker.contains(e.target) && !e.target.classList.contains('react-trigger')) {
         reactionPicker.classList.add('hidden');
@@ -699,12 +870,7 @@ import {
 
   function resolveChannelMeta(ch) {
     if (ch.isGroup) {
-      return {
-        name: ch.name || 'Group Chat',
-        avatar: ch.avatarUrl || '',
-        online: false,
-        peer: null
-      };
+      return { name: ch.name || 'Group Chat', avatar: ch.avatarUrl || '', online: false, peer: null };
     }
     const peerId = (ch.participantIds || []).find(id => id !== currentUser?.id);
     const peer = peerId ? usersMap.get(peerId) : null;
@@ -728,18 +894,15 @@ import {
         return false;
       }
       if (chatFilter === 'unread' && !(ch.unreadCount > 0)) return false;
-      if (chatFilter === 'groups' && !ch.isGroup) return false;
       if (chatFilter === 'pinned' && !ch.isPinned) return false;
 
       if (q) {
         const meta = resolveChannelMeta(ch);
-        const hay = `${meta.name} ${ch.lastMessage || ''}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+        if (!`${meta.name} ${ch.lastMessage || ''}`.toLowerCase().includes(q)) return false;
       }
       return true;
     });
 
-    // Sort pinned first, then latest message
     filtered.sort((a, b) => {
       if (Boolean(a.isPinned) !== Boolean(b.isPinned)) return a.isPinned ? -1 : 1;
       return (b.lastMessageTime || b.createdAt || 0) - (a.lastMessageTime || a.createdAt || 0);
@@ -753,7 +916,7 @@ import {
     }
 
     if (filtered.length === 0) {
-      chatListContainer.innerHTML = `<div class="empty-state">No conversations found.<br>Tap ✏️ above to message any Barta user!</div>`;
+      chatListContainer.innerHTML = `<div class="empty-state">No conversations yet.<br>Tap ✏️ above to message any Barta user!</div>`;
       return;
     }
 
@@ -774,7 +937,7 @@ import {
           </div>
           <div class="chat-row-bottom">
             <span class="chat-row-preview">${escapeHtml(ch.lastMessage || 'Start chatting...')}</span>
-            <span class="chat-row-badges">
+            <span>
               ${ch.isPinned ? '📌' : ''}
               ${ch.isMuted ? '🔇' : ''}
               ${ch.unreadCount > 0 ? `<span class="unread-pill">${ch.unreadCount}</span>` : ''}
@@ -784,6 +947,36 @@ import {
       `;
       row.addEventListener('click', () => openChannelRoom(ch.id));
       chatListContainer.appendChild(row);
+    });
+  }
+
+  function renderGroupsList() {
+    const q = groupSearchInput.value.trim().toLowerCase();
+    const groups = allChannels.filter(ch => ch.isGroup && (!q || (ch.name || '').toLowerCase().includes(q)));
+
+    if (groups.length === 0) {
+      groupsListContainer.innerHTML = `<div class="empty-state">No groups yet.<br>Tap ➕ above to create a Barta group!</div>`;
+      return;
+    }
+
+    groupsListContainer.innerHTML = '';
+    groups.forEach(ch => {
+      const row = document.createElement('div');
+      row.className = `chat-row${ch.id === activeChannelId ? ' active' : ''}`;
+      row.innerHTML = `
+        <div class="avatar-circle">👥</div>
+        <div class="chat-row-body">
+          <div class="chat-row-top">
+            <span class="chat-row-name">${escapeHtml(ch.name || 'Group')}</span>
+            <span class="chat-row-time">${formatTime(ch.lastMessageTime || ch.createdAt)}</span>
+          </div>
+          <div class="chat-row-bottom">
+            <span class="chat-row-preview">${(ch.participantIds || []).length} members • ${escapeHtml(ch.lastMessage || '')}</span>
+          </div>
+        </div>
+      `;
+      row.addEventListener('click', () => openChannelRoom(ch.id));
+      groupsListContainer.appendChild(row);
     });
   }
 
@@ -809,28 +1002,20 @@ import {
     if (!ch) return;
     const meta = resolveChannelMeta(ch);
     roomTitle.textContent = meta.name;
-
     roomAvatarWrap.innerHTML = meta.avatar
       ? `<img src="${escapeHtml(meta.avatar)}" alt="">`
       : escapeHtml((meta.name || 'B')[0].toUpperCase());
 
-    // Typing indicator from typingUsers map (recent within 6s)
     const now = Date.now();
     const typingEntries = Object.entries(ch.typingUsers || {}).filter(([uid, ts]) =>
       uid !== currentUser?.id && typeof ts === 'number' && (now - ts) < 6000
     );
 
-    if (typingEntries.length > 0) {
-      roomSubtitle.textContent = 'typing...';
-    } else if (ch.isGroup) {
-      roomSubtitle.textContent = `${(ch.participantIds || []).length} members`;
-    } else if (meta.online) {
-      roomSubtitle.textContent = 'Online';
-    } else if (meta.peer && meta.peer.lastSeenTime) {
-      roomSubtitle.textContent = `Last seen ${formatTime(meta.peer.lastSeenTime)}`;
-    } else {
-      roomSubtitle.textContent = 'Offline';
-    }
+    if (typingEntries.length > 0) roomSubtitle.textContent = 'typing...';
+    else if (ch.isGroup) roomSubtitle.textContent = `${(ch.participantIds || []).length} members`;
+    else if (meta.online) roomSubtitle.textContent = 'Online';
+    else if (meta.peer && meta.peer.lastSeenTime) roomSubtitle.textContent = `Last seen ${formatTime(meta.peer.lastSeenTime)}`;
+    else roomSubtitle.textContent = 'Offline';
 
     roomPinBtn.textContent = ch.isPinned ? '📍' : '📌';
     roomMuteBtn.textContent = ch.isMuted ? '🔇' : '🔔';
@@ -841,7 +1026,6 @@ import {
       messagesList.innerHTML = `<div class="empty-state">No messages yet. Say hello! 👋</div>`;
       return;
     }
-
     const ch = getActiveChannel();
     messagesList.innerHTML = '';
 
@@ -871,16 +1055,13 @@ import {
           inner += `<a href="${escapeHtml(m.mediaUrl)}" target="_blank" rel="noopener" style="color:inherit;font-weight:700;">📎 Download Attachment</a><br>`;
         }
       }
-      if (m.content) {
-        inner += `<div>${escapeHtml(m.content)}</div>`;
-      }
+      if (m.content) inner += `<div>${escapeHtml(m.content)}</div>`;
 
       const tick = isMe ? ((Array.isArray(m.readBy) && m.readBy.length > 1) || m.isRead ? '✓✓' : '✓') : '';
       inner += `<div class="msg-meta"><span>${formatTime(m.timestamp)}</span>${tick ? `<span>${tick}</span>` : ''}</div>`;
       bubble.innerHTML = inner;
       wrap.appendChild(bubble);
 
-      // Reactions row
       const rxEntries = Object.entries(m.reactions || {}).filter(([, count]) => count > 0);
       if (rxEntries.length > 0) {
         const rxRow = document.createElement('div');
@@ -896,10 +1077,8 @@ import {
         wrap.appendChild(rxRow);
       }
 
-      // Hover / Tap mini actions
       const actions = document.createElement('div');
       actions.className = 'msg-hover-actions';
-
       const replyBtn = document.createElement('button');
       replyBtn.className = 'msg-mini-btn';
       replyBtn.type = 'button';
@@ -926,7 +1105,6 @@ import {
       wrap.appendChild(actions);
       messagesList.appendChild(wrap);
     });
-
     messagesList.scrollTop = messagesList.scrollHeight;
   }
 
@@ -957,7 +1135,6 @@ import {
     replyBar.classList.add('hidden');
   }
 
-  // --- Voice Recording ---
   async function startVoiceRecording() {
     if (!navigator.mediaDevices || !window.MediaRecorder) {
       showToast('Voice recording is not supported in this browser.', 'error');
@@ -999,11 +1176,7 @@ import {
       try {
         showToast('Sending voice note...');
         const url = await uploadMediaFile('chat_voice_notes', currentUser.id, blob, 'webm');
-        await sendChatMessage(activeChannelId, currentUser, {
-          content: '',
-          mediaType: 'AUDIO',
-          mediaUrl: url
-        });
+        await sendChatMessage(activeChannelId, currentUser, { content: '', mediaType: 'AUDIO', mediaUrl: url });
         showToast('Voice note sent!', 'success');
       } catch (err) {
         showToast(`Voice upload failed: ${err.message}`, 'error');
@@ -1012,7 +1185,6 @@ import {
     recorder.stop();
   }
 
-  // --- Export Chat & Room Info ---
   function exportActiveChat() {
     const ch = getActiveChannel();
     if (!ch) return;
@@ -1087,7 +1259,6 @@ import {
     roomInfoModal.classList.remove('hidden');
   }
 
-  // --- New Chat & Group Modals ---
   function openNewChatModal() {
     newChatSearch.value = '';
     renderNewChatModalUsers();
@@ -1153,11 +1324,7 @@ import {
     if (!name) return;
     const memberIds = Array.from(groupMembersPicker.querySelectorAll('.group-member-cb:checked')).map(cb => cb.value);
     try {
-      const group = await createGroupChannel(currentUser, {
-        name,
-        description: groupDescInput.value,
-        memberIds
-      });
+      const group = await createGroupChannel(currentUser, { name, description: groupDescInput.value, memberIds });
       createGroupModal.classList.add('hidden');
       openChannelRoom(group.id);
       showToast(`Group "${name}" created!`, 'success');
@@ -1166,15 +1333,14 @@ import {
     }
   }
 
-  // --- Stories Rendering & Viewer ---
+  // --- Stories ---
   function renderStories() {
-    // Mini horizontal strip on Chats tab
     miniStoriesStrip.innerHTML = '';
     const addBubble = document.createElement('div');
     addBubble.className = 'mini-story-item';
     addBubble.innerHTML = `
       <div class="story-ring"><div class="story-ring-inner">+</div></div>
-      <span class="mini-story-name">My Story</span>
+      <span class="mini-story-name">My Status</span>
     `;
     addBubble.addEventListener('click', () => {
       const mine = allStories.find(s => s.isMine);
@@ -1199,7 +1365,6 @@ import {
       miniStoriesStrip.appendChild(item);
     });
 
-    // Full Stories Tab List
     if (allStories.length === 0) {
       storiesListContainer.innerHTML = '<div class="empty-state">No active stories in the last 24 hours.<br>Tap <b>Aa</b> or <b>📷</b> above to post one!</div>';
       return;
@@ -1243,9 +1408,8 @@ import {
     }
     const item = svGroup.items[svIndex];
 
-    // Progress bars
     storyProgressBars.innerHTML = svGroup.items.map((_, i) =>
-      `<div class="sv-bar ${i < svIndex ? 'done' : ''}"><div class="sv-bar-fill" style="width:${i < svIndex ? '100' : i === svIndex ? '100' : '0'}%;transition:${i === svIndex ? 'width 5s linear' : 'none'}"></div></div>`
+      `<div class="sv-bar ${i < svIndex ? 'done' : ''}"><div class="sv-bar-fill" style="width:${i <= svIndex ? '100' : '0'}%;transition:${i === svIndex ? 'width 5s linear' : 'none'}"></div></div>`
     ).join('');
 
     svUserName.textContent = svGroup.isMine ? 'My Status' : svGroup.userName;
@@ -1265,16 +1429,10 @@ import {
       svContent.innerHTML = `<div class="sv-text-card">${escapeHtml(item.caption || '')}</div>`;
     } else if (item.mediaType === 'VIDEO') {
       svContent.innerHTML = `<video src="${escapeHtml(item.mediaUrl)}" autoplay playsinline controls></video>`;
-      if (item.caption) {
-        svCaption.textContent = item.caption;
-        svCaption.classList.remove('hidden');
-      }
+      if (item.caption) { svCaption.textContent = item.caption; svCaption.classList.remove('hidden'); }
     } else {
       svContent.innerHTML = `<img src="${escapeHtml(item.mediaUrl)}" alt="Story">`;
-      if (item.caption) {
-        svCaption.textContent = item.caption;
-        svCaption.classList.remove('hidden');
-      }
+      if (item.caption) { svCaption.textContent = item.caption; svCaption.classList.remove('hidden'); }
     }
 
     markStoryViewed(item, currentUser);
@@ -1285,12 +1443,8 @@ import {
     if (!svGroup) return;
     const next = svIndex + delta;
     if (next < 0) svIndex = 0;
-    else if (next >= svGroup.items.length) {
-      closeStoryViewer();
-      return;
-    } else {
-      svIndex = next;
-    }
+    else if (next >= svGroup.items.length) { closeStoryViewer(); return; }
+    else svIndex = next;
     renderCurrentStorySlide();
   }
 
@@ -1300,7 +1454,100 @@ import {
     storyViewerModal.classList.add('hidden');
   }
 
-  // --- Contacts, Barta AI, Services, Profile ---
+  // --- Services (সেবা কেন্দ্র) ---
+  function renderServices() {
+    const q = (servicesSearchInput?.value || '').trim().toLowerCase();
+    const match = txt => !q || txt.toLowerCase().includes(q);
+
+    const govt = GOVT_SERVICES.filter(s => match(`${s.title} ${s.sub}`));
+    const travel = TRAVEL_SERVICES.filter(s => match(`${s.title} ${s.sub}`));
+    const emergency = EMERGENCY_HELPLINES.filter(s => match(`${s.numBn} ${s.num} ${s.label}`));
+
+    let html = '';
+
+    if (govt.length > 0) {
+      html += `
+        <div class="seba-cat-card seba-cat-green">
+          <div class="seba-cat-head">
+            <div class="seba-cat-title"><span class="seba-cat-ico" style="background:#006A4E;">🏛️</span> সরকারি ও নাগরিক সেবা</div>
+            <button type="button" class="seba-see-all" style="background:#BCEAD0;">সব দেখুন →</button>
+          </div>
+          <div class="seba-tiles-3">
+            ${govt.map(s => `
+              <a class="seba-tile" href="${s.url}" target="${s.url.startsWith('http') ? '_blank' : '_self'}" rel="noopener">
+                ${s.img ? `<img src="${s.img}" alt="">` : `<div style="font-size:20px;font-weight:900;color:#E31837;">${s.badgeText}</div>`}
+                <div class="seba-tile-title">${s.title}</div>
+                <div class="seba-tile-sub">${s.sub}</div>
+                <div class="seba-arrow-dot">→</div>
+              </a>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    if (travel.length > 0) {
+      html += `
+        <div class="seba-cat-card seba-cat-blue">
+          <div class="seba-cat-head">
+            <div class="seba-cat-title"><span class="seba-cat-ico" style="background:#1D6FE3;">✈️</span> ভ্রমণ ও টিকেট সেবা</div>
+            <button type="button" class="seba-see-all" style="background:#C2DCFC;">সব দেখুন →</button>
+          </div>
+          <div class="seba-tiles-3">
+            ${travel.map(s => `
+              <a class="seba-tile" href="${s.url}" target="_blank" rel="noopener">
+                <img src="${s.img}" alt="">
+                <div class="seba-tile-title">${s.title}</div>
+                <div class="seba-arrow-dot" style="background:#E6F0FD;color:#1D6FE3;">→</div>
+              </a>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    if (emergency.length > 0) {
+      html += `
+        <div class="seba-cat-card seba-cat-rose">
+          <div class="seba-cat-head">
+            <div class="seba-cat-title"><span class="seba-cat-ico" style="background:#C82333;">📞</span> জরুরি হেল্পলাইন</div>
+            <button type="button" class="seba-see-all" style="background:#F7C6C6;">সব দেখুন →</button>
+          </div>
+          <div class="seba-emergency-grid">
+            ${emergency.map(e => `
+              <a class="seba-em-card" href="tel:${e.num}">
+                <div class="seba-em-num">${e.numBn}</div>
+                <div class="seba-em-lbl">${e.label}</div>
+                <div class="seba-call-btn">📞 কল</div>
+              </a>
+            `).join('')}
+            <div class="seba-em-card" style="justify-content:center;">
+              <div style="font-size:24px;color:#E31837;">🔔</div>
+              <div class="seba-em-lbl" style="color:#E31837;font-weight:700;">জরুরি প্রয়োজনে সাহায্য নিন</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    html += `
+      <div class="seba-cat-card seba-cat-purple">
+        <div class="seba-cat-head">
+          <div class="seba-cat-title"><span class="seba-cat-ico" style="background:#5B3CC4;">🎓</span> শিক্ষা ও অন্যান্য সেবা</div>
+          <button type="button" class="seba-see-all" style="background:#DCC8FB;">সব দেখুন →</button>
+        </div>
+        <div class="seba-edu-banner">
+          <span style="font-size:24px;">📖</span>
+          <span>শিক্ষা, তথ্য ও সেবায় সবার সাথে আছে<br>Barta Chat</span>
+          <span style="font-size:24px;">🏛️</span>
+        </div>
+      </div>
+    `;
+
+    servicesContainer.innerHTML = html;
+  }
+
+  // --- Contacts, Barta AI, Profile ---
   function renderContacts() {
     const q = contactsSearchInput.value.trim().toLowerCase();
     const list = allUsers.filter(u => u.id !== currentUser?.id && (
@@ -1379,33 +1626,28 @@ import {
     aiMessagesContainer.scrollTop = aiMessagesContainer.scrollHeight;
   }
 
-  function renderServices() {
-    servicesContainer.innerHTML = BANGLADESH_SERVICES.map(s => `
-      <a class="service-card" href="${s.url}" target="${s.url.startsWith('http') ? '_blank' : '_self'}" rel="noopener noreferrer">
-        <div class="service-card-left">
-          <div class="service-ico">${s.ico}</div>
-          <div>
-            <h4>${escapeHtml(s.name)}</h4>
-            <p>${escapeHtml(s.desc)}</p>
-          </div>
-        </div>
-        <span>↗</span>
-      </a>
-    `).join('');
+  function getBartaIdCode(uid) {
+    const clean = (uid || '00000000').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    return `BT-${clean.slice(0, 8).padEnd(8, '0')}`;
   }
 
   function updateProfileUi() {
     if (!currentUser) return;
     const name = currentUser.displayName || 'Barta User';
     myProfileNameDisplay.textContent = name;
-    myProfileEmailDisplay.textContent = `${currentUser.email || ''} ${currentUser.username ? `(@${currentUser.username})` : ''}`;
+    myProfileBioDisplay.textContent = currentUser.statusMessage || 'Hey there! I am using Barta Chat.';
+    idCardName.textContent = name;
+    idCardCode.textContent = `ID: ${getBartaIdCode(currentUser.id)}`;
+    if (currentUser.createdAt) {
+      const d = new Date(currentUser.createdAt);
+      idCardJoined.textContent = `Joined ${d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`;
+    }
 
     if (currentUser.avatarUrl) {
       myProfileAvatar.src = currentUser.avatarUrl;
       myProfileAvatar.classList.remove('hidden');
       myProfileInitial.classList.add('hidden');
     } else {
-      myProfileInitial.textContent = name[0].toUpperCase();
       myProfileInitial.classList.remove('hidden');
       myProfileAvatar.classList.add('hidden');
     }
@@ -1416,7 +1658,6 @@ import {
     profBio.value = currentUser.statusMessage || '';
   }
 
-  // --- Utils ---
   function formatTime(ts) {
     if (!ts) return '';
     const d = new Date(ts);
