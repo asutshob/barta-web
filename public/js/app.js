@@ -209,6 +209,8 @@ import {
   const profPhone = document.getElementById('profPhone');
   const profBio = document.getElementById('profBio');
   const darkModeToggle = document.getElementById('darkModeToggle');
+  const setupBiometricBtn = document.getElementById('setupBiometricBtn');
+  const bioStatusLabel = document.getElementById('bioStatusLabel');
   const configurePinBtn = document.getElementById('configurePinBtn');
   const pinStatusLabel = document.getElementById('pinStatusLabel');
   const privacyBtn = document.getElementById('privacyBtn');
@@ -306,6 +308,116 @@ import {
     pinStatusLabel.textContent = savedPin ? 'App Lock PIN: Enabled' : 'App Lock PIN: Disabled';
     if (savedPin) {
       pinLockOverlay.classList.remove('hidden');
+    }
+
+    const bioVault = localStorage.getItem('barta_bio_vault');
+    if (bioStatusLabel) {
+      bioStatusLabel.textContent = bioVault ? 'Enabled on this device (Tap to disable)' : 'Not set up on this device';
+    }
+  }
+
+  function bytesToB64Url(bytes) {
+    return btoa(String.fromCharCode(...new Uint8Array(bytes)))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function b64UrlToBytes(str) {
+    const pad = '='.repeat((4 - (str.length % 4)) % 4);
+    const b64 = (str + pad).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = atob(b64);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  async function enrollDeviceBiometrics() {
+    if (!window.PublicKeyCredential || !navigator.credentials) {
+      showToast('Biometrics (WebAuthn) is not supported in this browser.', 'error');
+      return;
+    }
+    const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false);
+    if (!available) {
+      showToast('No fingerprint/face lock detected on this device or browser context.', 'error');
+      return;
+    }
+
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const userIdBytes = new TextEncoder().encode(currentUser.id.slice(0, 32));
+    const cred = await navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: { name: 'Barta (Chat)' },
+        user: {
+          id: userIdBytes,
+          name: currentUser.email || currentUser.displayName || 'barta-user',
+          displayName: currentUser.displayName || 'Barta User'
+        },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: {
+          authenticatorAttachment: 'platform',
+          userVerification: 'required'
+        },
+        timeout: 60000
+      }
+    });
+
+    if (!cred || !cred.rawId) {
+      throw new Error('Biometric enrollment cancelled.');
+    }
+
+    const pending = sessionStorage.getItem('barta_bio_pending');
+    const vault = {
+      credId: bytesToB64Url(cred.rawId),
+      email: currentUser.email || '',
+      pendingAuth: pending || null,
+      method: pending ? 'email' : 'google'
+    };
+    localStorage.setItem('barta_bio_vault', JSON.stringify(vault));
+    if (bioStatusLabel) bioStatusLabel.textContent = 'Enabled on this device (Tap to disable)';
+    showToast('Fingerprint / Face Login enabled for this device!', 'success');
+  }
+
+  async function loginWithDeviceBiometrics() {
+    const raw = localStorage.getItem('barta_bio_vault');
+    if (!raw) {
+      showToast('First sign in once, then enable Biometric Login in Profile → Settings.', 'error');
+      return;
+    }
+    if (!window.PublicKeyCredential || !navigator.credentials) {
+      showToast('Biometrics requires HTTPS in Chrome or Safari.', 'error');
+      return;
+    }
+
+    let vault;
+    try {
+      vault = JSON.parse(raw);
+    } catch (e) {
+      localStorage.removeItem('barta_bio_vault');
+      showToast('Biometric data reset. Please sign in and re-enable.', 'error');
+      return;
+    }
+
+    try {
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge,
+          allowCredentials: [{ id: b64UrlToBytes(vault.credId), type: 'public-key' }],
+          userVerification: 'required',
+          timeout: 60000
+        }
+      });
+      if (!assertion) throw new Error('Verification failed');
+
+      if (vault.pendingAuth) {
+        const { email, pwd } = JSON.parse(decodeURIComponent(escape(atob(vault.pendingAuth))));
+        await loginWithEmail(email, pwd);
+        showToast('Unlocked with Biometrics!', 'success');
+      } else {
+        await loginWithGoogle();
+      }
+    } catch (err) {
+      showAuthError(err);
     }
   }
 
@@ -427,8 +539,11 @@ import {
     signinForm.addEventListener('submit', async e => {
       e.preventDefault();
       authError.classList.add('hidden');
+      const email = document.getElementById('loginEmail').value;
+      const pwd = loginPassword.value;
       try {
-        await loginWithEmail(document.getElementById('loginEmail').value, loginPassword.value);
+        await loginWithEmail(email, pwd);
+        sessionStorage.setItem('barta_bio_pending', btoa(unescape(encodeURIComponent(JSON.stringify({ email, pwd })))));
       } catch (err) {
         showAuthError(err);
       }
@@ -437,14 +552,17 @@ import {
     signupForm.addEventListener('submit', async e => {
       e.preventDefault();
       authError.classList.add('hidden');
+      const email = document.getElementById('regEmail').value;
+      const pwd = document.getElementById('regPassword').value;
       try {
         await registerWithEmail({
           displayName: document.getElementById('regName').value,
           username: document.getElementById('regUsername').value,
           phone: document.getElementById('regPhone').value,
-          email: document.getElementById('regEmail').value,
-          password: document.getElementById('regPassword').value
+          email,
+          password: pwd
         });
+        sessionStorage.setItem('barta_bio_pending', btoa(unescape(encodeURIComponent(JSON.stringify({ email, pwd })))));
         showToast('Welcome to Barta!', 'success');
       } catch (err) {
         showAuthError(err);
@@ -471,8 +589,9 @@ import {
       }
     });
 
-    const handleBioClick = () => {
-      showToast('Use Email/Password or Google Sign-In on Web (Biometrics applies to Android APK).');
+    const handleBioClick = async () => {
+      authError.classList.add('hidden');
+      await loginWithDeviceBiometrics();
     };
     bioQuickBtn.addEventListener('click', handleBioClick);
     biometricBtn.addEventListener('click', handleBioClick);
@@ -818,6 +937,25 @@ import {
     document.querySelectorAll('.theme-seg').forEach(btn => {
       btn.addEventListener('click', () => applyThemeMode(btn.dataset.theme));
     });
+
+    if (setupBiometricBtn) {
+      setupBiometricBtn.addEventListener('click', async () => {
+        const existing = localStorage.getItem('barta_bio_vault');
+        if (existing) {
+          if (confirm('Disable Biometric Login on this device?')) {
+            localStorage.removeItem('barta_bio_vault');
+            bioStatusLabel.textContent = 'Not set up on this device';
+            showToast('Biometric Login disabled', 'success');
+          }
+          return;
+        }
+        try {
+          await enrollDeviceBiometrics();
+        } catch (err) {
+          showToast(`Biometric setup failed: ${err.message}`, 'error');
+        }
+      });
+    }
 
     configurePinBtn.addEventListener('click', () => {
       const existing = localStorage.getItem('barta_app_pin');
