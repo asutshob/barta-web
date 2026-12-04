@@ -16,6 +16,7 @@ import {
   resolveOrCreateDirectChannel,
   createGroupChannel,
   updateChannelFields,
+  addGroupMembers,
   leaveGroup,
   listenChannelMessages,
   sendChatMessage,
@@ -201,6 +202,8 @@ import {
   const sharePassBtn = document.getElementById('sharePassBtn');
   const profileQrTopBtn = document.getElementById('profileQrTopBtn');
   const profileEditTopBtn = document.getElementById('profileEditTopBtn');
+  const profileSearchBtn = document.getElementById('profileSearchBtn');
+  const profileBellBtn = document.getElementById('profileBellBtn');
   const openEditProfileModalBtn = document.getElementById('openEditProfileModalBtn');
   const shareProfileBtn = document.getElementById('shareProfileBtn');
   const profileGearBtn = document.getElementById('profileGearBtn');
@@ -877,6 +880,17 @@ import {
     openEditProfileModalBtn.addEventListener('click', () => editProfileModal.classList.remove('hidden'));
     profileEditTopBtn.addEventListener('click', () => editProfileModal.classList.remove('hidden'));
     profileGearBtn.addEventListener('click', () => profileSettingsSection.scrollIntoView({ behavior: 'smooth' }));
+    if (profileSearchBtn) {
+      profileSearchBtn.addEventListener('click', () => {
+        document.querySelector('.nav-btn[data-section="contacts"]')?.click();
+        contactsSearchInput.focus();
+      });
+    }
+    if (profileBellBtn) {
+      profileBellBtn.addEventListener('click', () => {
+        showToast('Notifications are active for incoming messages & broadcasts.');
+      });
+    }
 
     const showQrPass = () => {
       const code = getBartaIdCode(currentUser?.id);
@@ -1374,6 +1388,15 @@ import {
         const isAdmin = (ch.adminIds || []).includes(uid);
         html += `<div class="chat-row"><div class="avatar-circle small">${escapeHtml(uname[0].toUpperCase())}</div><div style="flex:1"><strong>${escapeHtml(uname)}</strong>${isAdmin ? ' <span class="unread-pill">Admin</span>' : ''}</div></div>`;
       });
+      const nonMembers = allUsers.filter(u => !(ch.participantIds || []).includes(u.id));
+      if (nonMembers.length > 0) {
+        html += `<div style="display:flex;gap:6px;margin-top:10px;">
+          <select id="addMemberSelect" class="dash-select" style="flex:1;padding:7px 10px;font-size:12.5px;">
+            ${nonMembers.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.displayName || u.username || u.email || u.id)}</option>`).join('')}
+          </select>
+          <button id="addMemberBtn" class="btn-primary-sm" type="button">+ Add</button>
+        </div>`;
+      }
       html += `<div style="display:flex;gap:8px;margin-top:14px;">
         <button id="archiveChatBtn" class="btn-secondary-sm" style="flex:1">${ch.isArchived ? 'Unarchive' : 'Archive'}</button>
         <button id="leaveGroupBtn" class="btn-danger" style="flex:1">Leave Group</button>
@@ -1385,6 +1408,17 @@ import {
     }
 
     infoModalBody.innerHTML = html;
+    const addMemberBtn = document.getElementById('addMemberBtn');
+    const addMemberSelect = document.getElementById('addMemberSelect');
+    if (addMemberBtn && addMemberSelect) {
+      addMemberBtn.onclick = async () => {
+        const uid = addMemberSelect.value;
+        if (!uid) return;
+        await addGroupMembers(ch.id, [uid]);
+        showToast('Member added to group!', 'success');
+        roomInfoModal.classList.add('hidden');
+      };
+    }
     const archBtn = document.getElementById('archiveChatBtn');
     if (archBtn) {
       archBtn.onclick = async () => {

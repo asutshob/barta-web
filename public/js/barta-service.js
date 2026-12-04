@@ -206,22 +206,55 @@ export async function updateUserProfile(uid, updates) {
 }
 
 export function listenAllUsers(callback) {
-  return onSnapshot(collection(db, 'users'), snapshot => {
-    const users = [];
+  const fsMap = new Map();
+  const rtdbMap = new Map();
+
+  const emit = () => {
+    const merged = new Map();
+    rtdbMap.forEach((v, k) => merged.set(k, v));
+    fsMap.forEach((v, k) => merged.set(k, { ...(merged.get(k) || {}), ...v }));
+    callback(Array.from(merged.values()));
+  };
+
+  const unsubFs = onSnapshot(collection(db, 'users'), snapshot => {
+    fsMap.clear();
     snapshot.forEach(d => {
       const data = d.data() || {};
-      users.push({
+      fsMap.set(d.id, {
         id: d.id,
         ...data,
         displayName: data.displayName || data.name || data.username || 'Barta User',
         lastSeenTime: toMillis(data.lastSeenTime)
       });
     });
-    callback(users);
+    emit();
   }, err => {
-    console.warn('listenAllUsers error:', err.message);
-    callback([]);
+    console.warn('listenAllUsers Firestore error:', err.message);
+    emit();
   });
+
+  const unsubRtdb = rtdbOnValue(rtdbRef(rtdb, 'users'), snapshot => {
+    rtdbMap.clear();
+    if (snapshot.exists()) {
+      const val = snapshot.val() || {};
+      Object.entries(val).forEach(([uid, data]) => {
+        if (data && typeof data === 'object') {
+          rtdbMap.set(uid, {
+            id: uid,
+            ...data,
+            displayName: data.displayName || data.name || data.username || 'Barta User',
+            lastSeenTime: toMillis(data.lastSeenTime)
+          });
+        }
+      });
+    }
+    emit();
+  }, () => {});
+
+  return () => {
+    unsubFs();
+    if (typeof unsubRtdb === 'function') unsubRtdb();
+  };
 }
 
 // --- Storage Upload ---
