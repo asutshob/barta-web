@@ -28,7 +28,8 @@ import {
   markStoryViewed,
   reactToStory,
   deleteStory,
-  listenBroadcasts
+  listenBroadcasts,
+  toMillis
 } from './barta-service.js';
 
 (function () {
@@ -133,6 +134,8 @@ import {
   const cancelVoiceBtn = document.getElementById('cancelVoiceBtn');
   const mediaUploadInput = document.getElementById('mediaUploadInput');
   const recordVoiceBtn = document.getElementById('recordVoiceBtn');
+  const voiceToTextBtn = document.getElementById('voiceToTextBtn');
+  const voiceLangSelect = document.getElementById('voiceLangSelect');
   const messageForm = document.getElementById('messageForm');
   const messageInput = document.getElementById('messageInput');
 
@@ -176,6 +179,7 @@ import {
   const aiModal = document.getElementById('aiModal');
   const aiMessagesContainer = document.getElementById('aiMessagesContainer');
   const aiForm = document.getElementById('aiForm');
+  const aiVoiceBtn = document.getElementById('aiVoiceBtn');
   const aiInput = document.getElementById('aiInput');
   const clearAiBtn = document.getElementById('clearAiBtn');
 
@@ -728,6 +732,12 @@ import {
     });
 
     recordVoiceBtn.addEventListener('click', startVoiceRecording);
+    if (voiceToTextBtn) {
+      voiceToTextBtn.addEventListener('click', () => startSpeechToText(messageInput, voiceToTextBtn));
+    }
+    if (aiVoiceBtn) {
+      aiVoiceBtn.addEventListener('click', () => startSpeechToText(aiInput, aiVoiceBtn));
+    }
     stopSendVoiceBtn.addEventListener('click', () => stopVoiceRecording(true));
     cancelVoiceBtn.addEventListener('click', () => stopVoiceRecording(false));
 
@@ -1608,7 +1618,7 @@ import {
         <div class="seba-cat-card seba-cat-green">
           <div class="seba-cat-head">
             <div class="seba-cat-title"><span class="seba-cat-ico" style="background:#006A4E;">🏛️</span> সরকারি ও নাগরিক সেবা</div>
-            <button type="button" class="seba-see-all" style="background:#BCEAD0;">সব দেখুন →</button>
+            <button type="button" class="seba-see-all" data-cat="govt" style="background:#BCEAD0;">সব দেখুন →</button>
           </div>
           <div class="seba-tiles-3">
             ${govt.map(s => `
@@ -1629,7 +1639,7 @@ import {
         <div class="seba-cat-card seba-cat-blue">
           <div class="seba-cat-head">
             <div class="seba-cat-title"><span class="seba-cat-ico" style="background:#1D6FE3;">✈️</span> ভ্রমণ ও টিকেট সেবা</div>
-            <button type="button" class="seba-see-all" style="background:#C2DCFC;">সব দেখুন →</button>
+            <button type="button" class="seba-see-all" data-cat="travel" style="background:#C2DCFC;">সব দেখুন →</button>
           </div>
           <div class="seba-tiles-3">
             ${travel.map(s => `
@@ -1649,7 +1659,7 @@ import {
         <div class="seba-cat-card seba-cat-rose">
           <div class="seba-cat-head">
             <div class="seba-cat-title"><span class="seba-cat-ico" style="background:#C82333;">📞</span> জরুরি হেল্পলাইন</div>
-            <button type="button" class="seba-see-all" style="background:#F7C6C6;">সব দেখুন →</button>
+            <button type="button" class="seba-see-all" data-cat="emergency" style="background:#F7C6C6;">সব দেখুন →</button>
           </div>
           <div class="seba-emergency-grid">
             ${emergency.map(e => `
@@ -1672,7 +1682,7 @@ import {
       <div class="seba-cat-card seba-cat-purple">
         <div class="seba-cat-head">
           <div class="seba-cat-title"><span class="seba-cat-ico" style="background:#5B3CC4;">🎓</span> শিক্ষা ও অন্যান্য সেবা</div>
-          <button type="button" class="seba-see-all" style="background:#DCC8FB;">সব দেখুন →</button>
+          <button type="button" class="seba-see-all" data-cat="edu" style="background:#DCC8FB;">সব দেখুন →</button>
         </div>
         <div class="seba-edu-banner">
           <span style="font-size:24px;">📖</span>
@@ -1683,6 +1693,54 @@ import {
     `;
 
     servicesContainer.innerHTML = html;
+
+    const seeAllBtns = servicesContainer.querySelectorAll('.seba-see-all');
+    const cats = ['govt', 'travel', 'emergency', 'edu'];
+    seeAllBtns.forEach((btn, idx) => {
+      const cat = btn.dataset.cat || cats[idx] || 'govt';
+      btn.addEventListener('click', () => openServicesCategoryModal(cat));
+    });
+  }
+
+  function openServicesCategoryModal(cat) {
+    let title = 'সব সেবা';
+    let items = [];
+    if (cat === 'govt') {
+      title = 'সরকারি ও নাগরিক সেবা';
+      items = [
+        ...GOVT_SERVICES.map(s => ({ title: s.title, sub: s.sub, url: s.url })),
+        { title: 'ই-পাসপোর্ট পোর্টাল', sub: 'epassport.gov.bd', url: 'https://www.epassport.gov.bd' },
+        { title: 'জাতীয় পরিচয়পত্র (NID)', sub: 'services.nidw.gov.bd', url: 'https://services.nidw.gov.bd' }
+      ];
+    } else if (cat === 'travel') {
+      title = 'ভ্রমণ ও টিকেট সেবা';
+      items = [
+        ...TRAVEL_SERVICES.map(s => ({ title: s.title, sub: s.sub, url: s.url })),
+        { title: 'BDTickets', sub: 'bdtickets.com', url: 'https://bdtickets.com' }
+      ];
+    } else if (cat === 'emergency') {
+      title = 'জরুরি হেল্পলাইন';
+      items = EMERGENCY_HELPLINES.map(e => ({ title: `${e.numBn} — ${e.label}`, sub: `কল করুন: ${e.num}`, url: `tel:${e.num}` }));
+    } else {
+      title = 'শিক্ষা ও অন্যান্য সেবা';
+      items = [
+        { title: 'NCTB পাঠ্যপুস্তক', sub: 'nctb.gov.bd', url: 'https://nctb.gov.bd' },
+        { title: 'শিক্ষা বোর্ড ফলাফল', sub: 'educationboardresults.gov.bd', url: 'http://www.educationboardresults.gov.bd' },
+        { title: 'Barta Support', sub: 'barta.app/support', url: 'https://barta.app/support' }
+      ];
+    }
+
+    infoModalTitle.textContent = title;
+    infoModalBody.innerHTML = items.map(it => `
+      <a class="chat-row" href="${it.url}" target="${it.url.startsWith('http') ? '_blank' : '_self'}" rel="noopener" style="text-decoration:none;color:inherit;">
+        <div class="avatar-circle small">↗</div>
+        <div class="chat-row-body">
+          <div class="chat-row-name">${escapeHtml(it.title)}</div>
+          <div class="chat-row-preview">${escapeHtml(it.sub || '')}</div>
+        </div>
+      </a>
+    `).join('');
+    roomInfoModal.classList.remove('hidden');
   }
 
   // --- Contacts, Barta AI, Profile ---
@@ -1796,9 +1854,49 @@ import {
     profBio.value = currentUser.statusMessage || '';
   }
 
+  let activeRecognition = null;
+  function startSpeechToText(targetInput, btn) {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      showToast('Speech-to-Text is not supported in this browser. Try Chrome.', 'error');
+      return;
+    }
+    if (activeRecognition) {
+      activeRecognition.stop();
+      activeRecognition = null;
+      return;
+    }
+
+    const rec = new SpeechRec();
+    rec.lang = (voiceLangSelect && voiceLangSelect.value) || 'hi-IN';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    activeRecognition = rec;
+    if (btn) btn.classList.add('listening');
+    showToast(`Listening (${rec.lang})... Speak now`);
+
+    rec.onresult = ev => {
+      const transcript = ev.results?.[0]?.[0]?.transcript || '';
+      if (transcript && targetInput) {
+        targetInput.value = targetInput.value ? `${targetInput.value} ${transcript}` : transcript;
+        targetInput.focus();
+      }
+    };
+    rec.onerror = ev => {
+      showToast(`Speech error: ${ev.error}`, 'error');
+    };
+    rec.onend = () => {
+      activeRecognition = null;
+      if (btn) btn.classList.remove('listening');
+    };
+    rec.start();
+  }
+
   function formatTime(ts) {
-    if (!ts) return '';
-    const d = new Date(ts);
+    const ms = toMillis(ts);
+    if (!ms) return '';
+    const d = new Date(ms);
+    if (Number.isNaN(d.getTime())) return '';
     const now = new Date();
     if (d.toDateString() === now.toDateString()) {
       return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });

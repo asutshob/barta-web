@@ -1274,3 +1274,22 @@ html, body {
   .barta-shell.room-open .chat-room-pane { display: flex; }
   .barta-shell.room-open .nav-rail { display: none; }
 }
+
+.voice-lang-select {
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-main);
+  border-radius: 999px;
+  padding: 5px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.icon-btn.listening {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
+  animation: pulse 1s infinite;
+}

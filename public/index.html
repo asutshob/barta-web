@@ -543,8 +543,14 @@
           <label for="mediaUploadInput" class="icon-btn" title="Attach Photo, Video, Audio, or File">📎</label>
           <input id="mediaUploadInput" type="file" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip" class="hidden">
           <button id="recordVoiceBtn" class="icon-btn" type="button" title="Record Voice Note">🎤</button>
+          <button id="voiceToTextBtn" class="icon-btn" type="button" title="Speech to Text (English / বাংলা / हिन्दी)">🗣️</button>
+          <select id="voiceLangSelect" class="voice-lang-select" title="Speech Recognition Language">
+            <option value="bn-BD">বাং</option>
+            <option value="hi-IN">हिन्दी</option>
+            <option value="en-US">EN</option>
+          </select>
           <form id="messageForm" class="composer-form">
-            <input id="messageInput" type="text" placeholder="Type a message..." autocomplete="off">
+            <input id="messageInput" type="text" placeholder="Type or speak a message..." autocomplete="off">
             <button type="submit" class="btn-send-circle" title="Send">➤</button>
           </form>
         </footer>
@@ -596,11 +602,13 @@
       <div id="aiMessagesContainer" class="ai-messages" style="height:300px;margin-bottom:8px;"></div>
       <div class="ai-quick-chips" style="margin-bottom:8px;">
         <button class="ai-chip" data-prompt="বাংলায় একটি সুন্দর শুভেচ্ছা বার্তা লিখে দাও" type="button">বাংলা শুভেচ্ছা</button>
+        <button class="ai-chip" data-prompt="नमस्ते! हिंदी में आज के लिए एक अच्छा संदेश लिखें" type="button">हिन्दी संदेश</button>
         <button class="ai-chip" data-prompt="Translate to Bengali: How are you doing today?" type="button">Translate</button>
         <button class="ai-chip" data-prompt="Give me 3 productivity tips for studying" type="button">Study Tips</button>
       </div>
       <form id="aiForm" class="composer-form">
-        <input id="aiInput" type="text" placeholder="Ask Barta AI anything in Bengali or English..." autocomplete="off">
+        <button id="aiVoiceBtn" class="icon-btn" type="button" title="Speak in English / বাংলা / हिन्दी">🗣️</button>
+        <input id="aiInput" type="text" placeholder="Ask Barta AI in English, বাংলা, or हिन्दी..." autocomplete="off">
         <button type="submit" class="btn-send-circle">➤</button>
       </form>
     </div>

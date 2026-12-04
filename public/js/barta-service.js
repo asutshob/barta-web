@@ -41,6 +41,15 @@ import {
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 
+export function toMillis(ts) {
+  if (!ts) return 0;
+  if (typeof ts === 'number') return ts;
+  if (typeof ts.toMillis === 'function') return ts.toMillis();
+  if (typeof ts.seconds === 'number') return ts.seconds * 1000;
+  const parsed = Date.parse(ts);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
 // --- Auth & User Profile Sync ---
 
 export async function loginWithGoogle() {
@@ -201,7 +210,12 @@ export function listenAllUsers(callback) {
     const users = [];
     snapshot.forEach(d => {
       const data = d.data() || {};
-      users.push({ id: d.id, ...data });
+      users.push({
+        id: d.id,
+        ...data,
+        displayName: data.displayName || data.name || data.username || 'Barta User',
+        lastSeenTime: toMillis(data.lastSeenTime)
+      });
     });
     callback(users);
   }, err => {
@@ -231,7 +245,13 @@ export function listenUserChannels(uid, callback) {
   return onSnapshot(q, snapshot => {
     const list = [];
     snapshot.forEach(d => {
-      list.push({ id: d.id, ...d.data() });
+      const data = d.data() || {};
+      list.push({
+        id: d.id,
+        ...data,
+        createdAt: toMillis(data.createdAt),
+        lastMessageTime: toMillis(data.lastMessageTime)
+      });
     });
     list.sort((a, b) => (b.lastMessageTime || b.createdAt || 0) - (a.lastMessageTime || a.createdAt || 0));
     callback(list);
@@ -355,15 +375,19 @@ export async function leaveGroup(channelId, uid) {
 // --- Messages Subcollection (channels/{channelId}/messages) ---
 
 export function listenChannelMessages(channelId, callback) {
-  const q = query(
-    collection(db, 'channels', channelId, 'messages'),
-    orderBy('timestamp', 'asc'),
-    limit(250)
-  );
-  return onSnapshot(q, snapshot => {
+  const colRef = collection(db, 'channels', channelId, 'messages');
+  return onSnapshot(colRef, snapshot => {
     const msgs = [];
-    snapshot.forEach(d => msgs.push({ id: d.id, ...d.data() }));
-    callback(msgs);
+    snapshot.forEach(d => {
+      const data = d.data() || {};
+      msgs.push({
+        id: d.id,
+        ...data,
+        timestamp: toMillis(data.timestamp)
+      });
+    });
+    msgs.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+    callback(msgs.slice(-250));
   }, err => {
     console.warn('listenChannelMessages error:', err.message);
     callback([]);
