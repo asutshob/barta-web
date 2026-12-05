@@ -21,7 +21,6 @@ if (fs.existsSync(envPath)) {
   });
 }
 
-const aiHandler = require('./api/ai');
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
@@ -64,10 +63,6 @@ const server = http.createServer((rawReq, rawRes) => {
     rawReq.body = bodyBuffer;
     if (bodyBuffer && (rawReq.headers['content-type'] || '').includes('application/json')) {
       try { rawReq.body = JSON.parse(bodyBuffer); } catch (e) { /* keep raw */ }
-    }
-
-    if (pathname === '/api/ai') {
-      return aiHandler(rawReq, res);
     }
 
     const reqPath = pathname === '/' ? '/index.html' : pathname;

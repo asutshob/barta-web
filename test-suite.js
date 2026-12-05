@@ -53,30 +53,35 @@ async function run() {
     failed++;
   }
 
-  const t3 = await request('GET', '/api/ai');
-  if (t3.status === 200 && t3.body && t3.body.status === 'ok') {
-    console.log('✅ PASS: GET /api/ai health check ok');
+  if (!t1.raw.includes('Barta AI') && !t1.raw.includes('openAiModalBtn')) {
+    console.log('✅ PASS: Barta AI removed from index.html');
     passed++;
   } else {
-    console.error('❌ FAIL: GET /api/ai', t3);
+    console.error('❌ FAIL: Barta AI still present in index.html');
     failed++;
   }
 
-  const t4 = await request('POST', '/api/ai', { message: 'হ্যালো কেমন আছো?' });
-  if (t4.status === 200 && t4.body && typeof t4.body.reply === 'string' && t4.body.reply.length > 0) {
-    console.log('✅ PASS: POST /api/ai responded in Bengali fallback/AI mode');
+  const t4 = await request('GET', '/js/barta-features.js');
+  if (t4.status === 200 && t4.raw.includes('openAccountSettingsModal')) {
+    console.log('✅ PASS: barta-features.js served');
     passed++;
   } else {
-    console.error('❌ FAIL: POST /api/ai', t4);
+    console.error('❌ FAIL: barta-features.js', t4.status);
     failed++;
   }
 
-  const t5 = await request('POST', '/api/ai', {});
-  if (t5.status === 400) {
-    console.log('✅ PASS: POST /api/ai rejects empty payload with 400');
+  const t5 = await new Promise((resolve, reject) => {
+    const req = http.request({ hostname: '127.0.0.1', port: 3000, path: '/downloads/Barta-Chat.apk', method: 'HEAD' }, res => {
+      resolve({ status: res.statusCode, headers: res.headers });
+    });
+    req.on('error', reject);
+    req.end();
+  });
+  if (t5.status === 200 && t5.headers['content-type'] === 'application/vnd.android.package-archive') {
+    console.log('✅ PASS: Barta-Chat.apk served for direct download');
     passed++;
   } else {
-    console.error('❌ FAIL: POST /api/ai empty payload', t5);
+    console.error('❌ FAIL: Barta-Chat.apk HEAD', t5);
     failed++;
   }
 

@@ -52,7 +52,6 @@ import {
   openContactInfoModal,
   openAddContactModal,
   openChatTranslationModal,
-  openAiThreadSummaryModal,
   promptPinModal
 } from './barta-features.js';
 
@@ -71,7 +70,6 @@ import {
   let replyingTo = null;
   let pendingStoryFile = null;
   let selectedStoryColor = '#0D7377';
-  let aiHistory = [];
   let mediaRecorder = null;
   let audioChunks = [];
   let recordTimerInterval = null;
@@ -132,7 +130,6 @@ import {
   const miniStoriesStrip = document.getElementById('miniStoriesStrip');
   const chatListContainer = document.getElementById('chatListContainer');
   const newChatBtn = document.getElementById('newChatBtn');
-  const openAiModalBtn = document.getElementById('openAiModalBtn');
 
   const groupSearchInput = document.getElementById('groupSearchInput');
   const groupsListContainer = document.getElementById('groupsListContainer');
@@ -195,19 +192,11 @@ import {
   const svViewerCountBtn = document.getElementById('svViewerCountBtn');
   const svViewerCount = document.getElementById('svViewerCount');
 
-  // Services, Contacts, AI
+  // Services & Contacts
   const servicesSearchInput = document.getElementById('servicesSearchInput');
   const servicesContainer = document.getElementById('servicesContainer');
-  const openAiFromServicesBtn = document.getElementById('openAiFromServicesBtn');
   const contactsSearchInput = document.getElementById('contactsSearchInput');
   const contactsListContainer = document.getElementById('contactsListContainer');
-
-  const aiModal = document.getElementById('aiModal');
-  const aiMessagesContainer = document.getElementById('aiMessagesContainer');
-  const aiForm = document.getElementById('aiForm');
-  const aiVoiceBtn = document.getElementById('aiVoiceBtn');
-  const aiInput = document.getElementById('aiInput');
-  const clearAiBtn = document.getElementById('clearAiBtn');
 
   // Profile & Settings
   const myProfileAvatar = document.getElementById('myProfileAvatar');
@@ -292,7 +281,6 @@ import {
   function init() {
     initThemeAndPin();
     renderServices();
-    renderAiWelcome();
     bindAuthListeners();
     bindAppListeners();
 
@@ -687,9 +675,6 @@ import {
     newGroupBtn.addEventListener('click', openCreateGroupModal);
     createGroupForm.addEventListener('submit', handleCreateGroup);
 
-    openAiModalBtn.addEventListener('click', () => aiModal.classList.remove('hidden'));
-    openAiFromServicesBtn.addEventListener('click', () => aiModal.classList.remove('hidden'));
-
     backToListBtn.addEventListener('click', () => {
       mainApp.classList.remove('room-open');
       activeChannelId = null;
@@ -762,9 +747,6 @@ import {
     recordVoiceBtn.addEventListener('click', startVoiceRecording);
     if (voiceToTextBtn) {
       voiceToTextBtn.addEventListener('click', () => startSpeechToText(messageInput, voiceToTextBtn));
-    }
-    if (aiVoiceBtn) {
-      aiVoiceBtn.addEventListener('click', () => startSpeechToText(aiInput, aiVoiceBtn));
     }
     stopSendVoiceBtn.addEventListener('click', () => stopVoiceRecording(true));
     cancelVoiceBtn.addEventListener('click', () => stopVoiceRecording(false));
@@ -893,23 +875,6 @@ import {
       }
       await navigator.clipboard?.writeText(text);
       showToast('Invite link copied to clipboard!', 'success');
-    });
-
-    // Barta AI
-    document.querySelectorAll('.ai-chip').forEach(ch => {
-      ch.addEventListener('click', () => sendAiPrompt(ch.dataset.prompt));
-    });
-    aiForm.addEventListener('submit', e => {
-      e.preventDefault();
-      const q = aiInput.value.trim();
-      if (!q) return;
-      aiInput.value = '';
-      sendAiPrompt(q);
-    });
-    clearAiBtn.addEventListener('click', () => {
-      aiHistory = [];
-      aiMessagesContainer.innerHTML = '';
-      renderAiWelcome();
     });
 
     // Profile & Settings
@@ -1067,35 +1032,16 @@ import {
         translateRecentMessages: async () => {
           const recent = (activeMessages || []).filter(m => m.text).slice(-5);
           if (recent.length === 0) return showToast('Open a chat with text messages to translate.');
+          const from = prefs.translateFrom || 'auto';
           const target = prefs.translateTo || 'bn';
           const textBlock = recent.map(m => `${m.senderName || 'User'}: ${m.text}`).join('\n');
-          try {
-            const res = await fetch('/api/ai', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                messages: [{ role: 'user', text: `Translate only the following messages accurately into language code "${target}" without extra commentary:\n\n${textBlock}` }]
-              })
-            });
-            const data = await res.json();
-            const body = document.getElementById('featureModalBody');
-            if (body && data.reply) {
-              body.innerHTML = `<div class="fmodal-section" style="white-space:pre-wrap; line-height:1.5;">${escapeHtml(data.reply)}</div>`;
-            }
-          } catch {
-            showToast('Translation error', 'error');
-          }
+          window.open(`https://translate.google.com/?sl=${encodeURIComponent(from)}&tl=${encodeURIComponent(target)}&text=${encodeURIComponent(textBlock)}&op=translate`, '_blank');
         }
       };
     }
 
     applyVisualPrefs(prefs);
     document.getElementById('featureModalCloseBtn')?.addEventListener('click', closeFeatureModal);
-    document.getElementById('roomSummaryBtn')?.addEventListener('click', () => {
-      const ch = getActiveChannel();
-      const meta = ch ? resolveChannelMeta(ch) : { name: 'Chat' };
-      openAiThreadSummaryModal(meta.name, activeMessages, showToast);
-    });
     document.getElementById('roomTranslateBtn')?.addEventListener('click', () => {
       openChatTranslationModal(getFeatureCtx());
     });
@@ -1169,7 +1115,6 @@ import {
         <button type="button" class="fmodal-choice" id="cmMuteBtn"><span>${ch.isMuted ? '🔔 Unmute Chat' : '🔇 Mute Chat'}</span><span>›</span></button>
         <button type="button" class="fmodal-choice" id="cmArchiveBtn"><span>${ch.isArchived ? '📤 Unarchive Chat' : '📥 Archive Chat'}</span><span>›</span></button>
         <button type="button" class="fmodal-choice" id="cmLockBtn"><span>${isLocked ? '🔓 Unlock Chat' : '🔒 Lock Chat (4-Digit PIN)'}</span><span>›</span></button>
-        <button type="button" class="fmodal-choice" id="cmSummaryBtn"><span>✨ AI Thread Summary</span><span>›</span></button>
         <button type="button" class="fmodal-choice" id="cmDeleteBtn" style="color:#ff7b7b;"><span>🗑️ ${ch.isGroup ? 'Delete / Leave Group' : 'Delete Chat'}</span><span>›</span></button>
       </div>
     `;
@@ -1213,11 +1158,6 @@ import {
           showToast('Chat locked!', 'success');
         });
       }
-    });
-    bodyEl.querySelector('#cmSummaryBtn')?.addEventListener('click', () => {
-      closeFeatureModal();
-      openChannelRoom(ch.id);
-      setTimeout(() => openAiThreadSummaryModal(meta.name, activeMessages, showToast), 400);
     });
     bodyEl.querySelector('#cmDeleteBtn')?.addEventListener('click', async () => {
       if (!confirm(`Delete "${meta.name}"?`)) return;
@@ -2061,46 +2001,6 @@ import {
       });
       contactsListContainer.appendChild(row);
     });
-  }
-
-  function renderAiWelcome() {
-    const div = document.createElement('div');
-    div.className = 'ai-bubble bot';
-    div.textContent = 'হ্যালো! আমি Barta AI (বার্তা এআই)। বাংলা বা ইংরেজিতে যেকোনো প্রশ্ন করুন, অনুবাদ চাইতে পারেন বা বার্তা লিখতে সাহায্য নিন!';
-    aiMessagesContainer.appendChild(div);
-  }
-
-  async function sendAiPrompt(text) {
-    if (!text) return;
-    const uDiv = document.createElement('div');
-    uDiv.className = 'ai-bubble user';
-    uDiv.textContent = text;
-    aiMessagesContainer.appendChild(uDiv);
-    aiMessagesContainer.scrollTop = aiMessagesContainer.scrollHeight;
-
-    aiHistory.push({ role: 'user', text });
-    if (aiHistory.length > 12) aiHistory = aiHistory.slice(-12);
-
-    const bDiv = document.createElement('div');
-    bDiv.className = 'ai-bubble bot';
-    bDiv.textContent = 'Thinking...';
-    aiMessagesContainer.appendChild(bDiv);
-    aiMessagesContainer.scrollTop = aiMessagesContainer.scrollHeight;
-
-    try {
-      const res = await fetch('/api/ai', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: aiHistory })
-      });
-      const data = await res.json();
-      const reply = data.reply || 'Sorry, could not respond right now.';
-      bDiv.textContent = reply;
-      aiHistory.push({ role: 'model', text: reply });
-    } catch (err) {
-      bDiv.textContent = 'Network error reaching /api/ai.';
-    }
-    aiMessagesContainer.scrollTop = aiMessagesContainer.scrollHeight;
   }
 
   function getBartaIdCode(uid) {

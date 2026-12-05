@@ -456,12 +456,12 @@ export function openAboutBartaModal() {
       <img src="assets/barta_logo_circle.svg" alt="Barta" style="width:64px; height:64px; border-radius:16px; margin-bottom:8px;">
       <h3 style="margin:0;">বার্তা (Chat) / Barta</h3>
       <p class="muted-text">v2.5.0 Premium Production Release</p>
-      <p style="font-size:13px; margin:10px 0;">Next-Gen Realtime AI Messaging Platform</p>
+      <p style="font-size:13px; margin:10px 0;">Simple &amp; Secure Realtime Messaging Platform</p>
     </div>
     <div class="fmodal-section">
       <div class="fmodal-row"><span>Engine &amp; Architecture</span><strong>Barta Web • Firebase Cloud</strong></div>
       <div class="fmodal-row"><span>Security Protocol</span><strong>End-to-End Encrypted (ECDH P-256)</strong></div>
-      <div class="fmodal-row"><span>AI Integration</span><strong>Barta AI + Speech-to-Text</strong></div>
+      <div class="fmodal-row"><span>Voice &amp; Speech</span><strong>Bengali, Hindi &amp; English Speech-to-Text</strong></div>
     </div>
   `);
 }
@@ -588,40 +588,6 @@ export function openChatTranslationModal(ctx) {
     savePrefs(prefs);
     await ctx.translateRecentMessages?.();
   });
-}
-
-export async function openAiThreadSummaryModal(channelName, messages, showToast) {
-  const recent = (messages || []).filter(m => m.text).slice(-20);
-  if (recent.length === 0) {
-    showToast('No recent messages found in this conversation thread to summarize.');
-    return;
-  }
-  const body = openModal(`AI Thread Summary • ${channelName}`, `<div class="loading-spinner-wrap"><div class="spinner"></div><span>Synthesizing key points &amp; decisions...</span></div>`);
-  const transcript = recent.map(m => `${m.senderName || 'User'}: ${m.text}`).join('\n');
-  try {
-    const res = await fetch('/api/ai', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        messages: [{ role: 'user', text: `Summarize the key points and decisions from this Barta chat thread concisely in bullet points:\n\n${transcript}` }]
-      })
-    });
-    const data = await res.json();
-    const summary = data.reply || 'Thread summary unavailable';
-    if (!body) return;
-    body.innerHTML = `
-      <div class="fmodal-section" style="white-space:pre-wrap; line-height:1.5;">${summary.replace(/</g, '&lt;')}</div>
-      <div class="fmodal-actions">
-        <button type="button" id="aiSumCopyBtn" class="btn-primary-sm">❐ Copy Summary</button>
-      </div>
-    `;
-    body.querySelector('#aiSumCopyBtn')?.addEventListener('click', async () => {
-      await navigator.clipboard?.writeText(summary);
-      showToast('Summary copied to clipboard', 'success');
-    });
-  } catch {
-    if (body) body.innerHTML = '<div class="muted-text">Unable to summarize conversation. Please try again.</div>';
-  }
 }
 
 export function promptPinModal(title, subtitle, onSubmit) {
