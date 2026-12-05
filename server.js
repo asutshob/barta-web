@@ -34,7 +34,8 @@ const MIME_TYPES = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.webp': 'image/webp',
-  '.ico': 'image/x-icon'
+  '.ico': 'image/x-icon',
+  '.apk': 'application/vnd.android.package-archive'
 };
 
 function createResponseAdapter(rawRes) {
@@ -85,7 +86,11 @@ const server = http.createServer((rawReq, rawRes) => {
         return res.status(404).send('Not Found');
       }
       const ext = path.extname(safePath).toLowerCase();
-      rawRes.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+      const headers = { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream', 'Content-Length': stats.size };
+      if (ext === '.apk') {
+        headers['Content-Disposition'] = `attachment; filename="${path.basename(safePath)}"`;
+      }
+      rawRes.writeHead(200, headers);
       fs.createReadStream(safePath).pipe(rawRes);
     });
   });

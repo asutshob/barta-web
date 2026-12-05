@@ -1382,3 +1382,57 @@ body[data-accent="sand"] { --accent: #f59e0b; --accent-strong: #d97706; }
 #messagesList[data-wallpaper="ocean"] { background: radial-gradient(circle at top right, rgba(56,189,248,0.18), transparent 60%); }
 #messagesList[data-wallpaper="sand"] { background: radial-gradient(circle at top right, rgba(245,158,11,0.16), transparent 60%); }
 
+/* Direct APK Download CTA */
+.auth-topbar { justify-content: space-between; gap: 10px; }
+.btn-apk-download-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+}
+.btn-apk-download-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px auto 4px;
+  padding: 11px 16px;
+  max-width: 360px;
+  width: 100%;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(5, 150, 105, 0.32));
+  border: 1px solid rgba(16, 185, 129, 0.55);
+  color: #ecfdf5;
+  text-decoration: none;
+  text-align: left;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.btn-apk-download-hero:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px rgba(16, 185, 129, 0.3);
+}
+.btn-apk-download-hero strong { display: block; font-size: 14px; }
+.btn-apk-download-hero small { display: block; font-size: 11px; color: #a7f3d0; }
+.apk-dl-ico { font-size: 22px; }
+.apk-dl-arrow {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: #10b981;
+  color: #052e25;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+

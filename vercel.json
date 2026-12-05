@@ -2,6 +2,14 @@
   "version": 2,
   "routes": [
     { "src": "/api/(.*)", "dest": "/api/$1.js" },
+    {
+      "src": "/downloads/(.*\\.apk)",
+      "dest": "/public/downloads/$1",
+      "headers": {
+        "Content-Type": "application/vnd.android.package-archive",
+        "Content-Disposition": "attachment; filename=\"Barta-Chat.apk\""
+      }
+    },
     { "src": "/", "dest": "/public/index.html" },
     { "src": "/(.*)", "dest": "/public/$1" }
   ]
