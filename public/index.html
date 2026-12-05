@@ -207,7 +207,9 @@
           <button class="pill active" data-filter="all" type="button">All</button>
           <button class="pill" data-filter="unread" type="button">Unread</button>
           <button class="pill" data-filter="pinned" type="button">Pinned</button>
+          <button class="pill" data-filter="groups" type="button">Groups</button>
           <button class="pill" data-filter="archived" type="button">Archived</button>
+          <button class="pill" data-filter="locked" type="button">🔒 Locked</button>
         </div>
 
         <div id="miniStoriesStrip" class="mini-stories-strip"></div>
@@ -308,12 +310,23 @@
             <img src="assets/barta_logo_circle.svg" alt="Barta" class="header-logo">
             <div>
               <h2>Barta Engine • Contacts</h2>
-              <span class="sub-status">Registered Barta users</span>
+              <span id="contactsCountSub" class="sub-status">Barta Global Users Directory</span>
             </div>
+          </div>
+          <div class="pane-actions">
+            <button id="syncContactsBtn" class="icon-btn" type="button" title="Refresh / Sync Users">🔄</button>
+            <button id="addContactBtn" class="icon-btn" type="button" title="Add Contact">➕</button>
+            <button id="contactsNewGroupBtn" class="icon-btn primary" type="button" title="New Group Chat">👥</button>
           </div>
         </header>
         <div class="search-box-wrap">
-          <input id="contactsSearchInput" type="search" placeholder="Search name, @username, email or phone..." class="search-input">
+          <input id="contactsSearchInput" type="search" placeholder="Search name, number or Barta users..." class="search-input">
+        </div>
+        <div class="filter-pills" id="contactsFilterPills">
+          <button class="pill active" data-cfilter="all" type="button">All Contacts</button>
+          <button class="pill" data-cfilter="online" type="button">On Barta</button>
+          <button class="pill" data-cfilter="saved" type="button">Saved</button>
+          <button class="pill" id="inviteFriendsPillBtn" type="button">🔗 Invite</button>
         </div>
         <div id="contactsListContainer" class="list-scroll">
           <div class="loading-spinner-wrap"><div class="spinner"></div><span>Loading contacts...</span></div>
@@ -414,43 +427,86 @@
 
           <!-- Settings List Card -->
           <div id="profileSettingsSection" class="settings-apk-card">
-            <div class="settings-row-apk">
+            <div class="settings-search-wrap">
+              <input id="settingsSearchInput" type="search" placeholder="Search settings, privacy, storage..." class="search-input">
+            </div>
+
+            <button type="button" class="settings-link-row" id="accountSettingsBtn" data-setting-kw="account email phone username qr password google">
+              <div class="settings-row-left">
+                <div class="settings-ico">👤</div>
+                <div><strong>Account Settings</strong><div class="muted-text">Manage your profile details, handle &amp; contact info</div></div>
+              </div>
+              <span>›</span>
+            </button>
+
+            <div class="settings-row-apk" data-setting-kw="appearance theme dark light system accent color">
               <div class="settings-row-left">
                 <div class="settings-ico">🌙</div>
                 <div>
                   <strong>Appearance &amp; Theme</strong>
-                  <div class="muted-text">Choose dark or light theme</div>
+                  <div class="muted-text">Customize app theme and color palette</div>
                 </div>
               </div>
               <input id="darkModeToggle" type="checkbox" class="switch-input">
             </div>
 
-            <div class="theme-seg-row">
+            <div class="theme-seg-row" data-setting-kw="appearance theme dark light system">
               <button type="button" class="theme-seg active" data-theme="dark">Dark 🌙</button>
               <button type="button" class="theme-seg" data-theme="light">Light ☀️</button>
               <button type="button" class="theme-seg" data-theme="system">System 📱</button>
             </div>
 
-            <div class="settings-row-apk">
+            <div class="accent-seg-row" data-setting-kw="appearance accent theme mint velvet ocean sand">
+              <button type="button" class="accent-pill active" data-accent="mint">Default Mint</button>
+              <button type="button" class="accent-pill" data-accent="velvet">Dark Velvet</button>
+              <button type="button" class="accent-pill" data-accent="ocean">Ocean Wave</button>
+              <button type="button" class="accent-pill" data-accent="sand">Warm Sand</button>
+            </div>
+
+            <button type="button" class="settings-link-row" id="appLanguageBtn" data-setting-kw="language bangla english hindi arabic spanish french german urdu">
+              <div class="settings-row-left">
+                <div class="settings-ico">🌐</div>
+                <div><strong>App Language</strong><div class="muted-text" id="appLanguageLabel">English (US) • বাংলা / हिन्दी</div></div>
+              </div>
+              <span>›</span>
+            </button>
+
+            <button type="button" class="settings-link-row" id="chatPrefsBtn" data-setting-kw="chats preferences wallpaper font size enter key translation backup export clear">
+              <div class="settings-row-left">
+                <div class="settings-ico">💬</div>
+                <div><strong>Chats &amp; Preferences</strong><div class="muted-text">Wallpaper, font size, translation, backup &amp; export</div></div>
+              </div>
+              <span>›</span>
+            </button>
+
+            <div class="settings-row-apk" data-setting-kw="push notifications alerts sound vibration">
               <div class="settings-row-left">
                 <div class="settings-ico">🔔</div>
                 <div>
                   <strong>Push Notifications</strong>
-                  <div class="muted-text">Message, group &amp; call alerts</div>
+                  <div class="muted-text">Master toggle for message, group &amp; status alerts</div>
                 </div>
               </div>
               <input id="pushNotifToggle" type="checkbox" checked class="switch-input">
             </div>
 
-            <button type="button" class="settings-link-row" id="privacyBtn">
+            <button type="button" class="settings-link-row" id="notifPrefsBtn" data-setting-kw="notifications alerts sound vibration previews mentions reactions">
               <div class="settings-row-left">
-                <div class="settings-ico">🔒</div>
-                <div><strong>Privacy</strong><div class="muted-text">Last seen, profile photo, status privacy</div></div>
+                <div class="settings-ico">🔕</div>
+                <div><strong>Notification Preferences</strong><div class="muted-text">Control alerts, sounds, vibrations &amp; categories</div></div>
               </div>
               <span>›</span>
             </button>
 
-            <button type="button" class="settings-link-row" id="setupBiometricBtn">
+            <button type="button" class="settings-link-row" id="privacyBtn" data-setting-kw="privacy last seen profile photo status blocked read receipts group invite">
+              <div class="settings-row-left">
+                <div class="settings-ico">🔒</div>
+                <div><strong>Privacy Settings</strong><div class="muted-text">Last seen, profile photo, status &amp; blocked contacts</div></div>
+              </div>
+              <span>›</span>
+            </button>
+
+            <button type="button" class="settings-link-row" id="setupBiometricBtn" data-setting-kw="biometric fingerprint face login unlock">
               <div class="settings-row-left">
                 <div class="settings-ico">👆</div>
                 <div><strong>Biometric Login (Fingerprint / Face)</strong><div class="muted-text" id="bioStatusLabel">Not set up on this device</div></div>
@@ -458,34 +514,34 @@
               <span>›</span>
             </button>
 
-            <button type="button" class="settings-link-row" id="configurePinBtn">
+            <button type="button" class="settings-link-row" id="configurePinBtn" data-setting-kw="security encryption app lock pin 2fa two-step verification sessions">
               <div class="settings-row-left">
                 <div class="settings-ico">🛡️</div>
-                <div><strong>Security &amp; Encryption</strong><div class="muted-text" id="pinStatusLabel">App Lock PIN: Disabled</div></div>
+                <div><strong>Security &amp; Encryption</strong><div class="muted-text" id="pinStatusLabel">App Lock PIN: Disabled • 2FA &amp; Sessions</div></div>
               </div>
               <span>›</span>
             </button>
 
-            <button type="button" class="settings-link-row" id="storageDataBtn">
+            <button type="button" class="settings-link-row" id="storageDataBtn" data-setting-kw="storage data cache auto download wifi cellular network">
               <div class="settings-row-left">
                 <div class="settings-ico">🗄️</div>
-                <div><strong>Storage &amp; Data</strong><div class="muted-text">Cache &amp; local preferences</div></div>
+                <div><strong>Storage &amp; Data</strong><div class="muted-text">App storage breakdown, cache &amp; auto-download</div></div>
               </div>
               <span>›</span>
             </button>
 
-            <button type="button" class="settings-link-row" id="helpSupportBtn">
+            <button type="button" class="settings-link-row" id="helpSupportBtn" data-setting-kw="help support faq contact privacy policy terms legal">
               <div class="settings-row-left">
                 <div class="settings-ico">❓</div>
-                <div><strong>Help &amp; Support</strong><div class="muted-text">Help center, privacy policy, contact us</div></div>
+                <div><strong>Help &amp; Support</strong><div class="muted-text">Help center, FAQ, privacy policy &amp; contact us</div></div>
               </div>
               <span>›</span>
             </button>
 
-            <button type="button" class="settings-link-row" id="aboutBartaBtn">
+            <button type="button" class="settings-link-row" id="aboutBartaBtn" data-setting-kw="about barta version 2.5.0 licenses engine">
               <div class="settings-row-left">
                 <div class="settings-ico">ℹ️</div>
-                <div><strong>About Barta</strong><div class="muted-text">Version 2.5.0 • End-to-End Encrypted</div></div>
+                <div><strong>About Barta</strong><div class="muted-text">v2.5.0 Premium • End-to-End Encrypted</div></div>
               </div>
               <span>›</span>
             </button>
@@ -515,6 +571,8 @@
             </div>
           </div>
           <div class="room-header-actions">
+            <button id="roomSummaryBtn" class="icon-btn" type="button" title="AI Thread Summary">✨</button>
+            <button id="roomTranslateBtn" class="icon-btn" type="button" title="Chat Translation">🌐</button>
             <button id="roomPinBtn" class="icon-btn" type="button" title="Pin / Unpin">📌</button>
             <button id="roomMuteBtn" class="icon-btn" type="button" title="Mute / Unmute">🔔</button>
             <button id="roomExportBtn" class="icon-btn" type="button" title="Export Chat">⬇</button>
@@ -752,6 +810,17 @@
     <button type="button" data-emoji="😮">😮</button>
     <button type="button" data-emoji="😢">😢</button>
     <button type="button" data-emoji="🙏">🙏</button>
+  </div>
+
+  <!-- Universal Feature Detail Modal (Settings, Contact Info, AI Summary, Translation, PIN Lock) -->
+  <div id="featureDetailModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width: 520px; width: 94%;">
+      <div class="modal-head">
+        <h3 id="featureModalTitle">Details</h3>
+        <button id="featureModalCloseBtn" type="button" class="icon-btn">&times;</button>
+      </div>
+      <div id="featureModalBody" class="feature-modal-body"></div>
+    </div>
   </div>
 
   <script type="module" src="js/app.js"></script>

@@ -405,6 +405,22 @@ export async function leaveGroup(channelId, uid) {
   });
 }
 
+export async function deleteChannel(channelId) {
+  await deleteDoc(doc(db, 'channels', channelId));
+}
+
+export async function toggleBlockUser(uid, peerId, block = true) {
+  await updateDoc(doc(db, 'users', uid), {
+    blockedUserIds: block ? arrayUnion(peerId) : arrayRemove(peerId)
+  });
+}
+
+export async function toggleSavedContact(uid, peerId, save = true) {
+  await updateDoc(doc(db, 'users', uid), {
+    savedContactIds: save ? arrayUnion(peerId) : arrayRemove(peerId)
+  });
+}
+
 // --- Messages Subcollection (channels/{channelId}/messages) ---
 
 export function listenChannelMessages(channelId, callback) {

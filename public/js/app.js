@@ -18,6 +18,9 @@ import {
   updateChannelFields,
   addGroupMembers,
   leaveGroup,
+  deleteChannel,
+  toggleBlockUser,
+  toggleSavedContact,
   listenChannelMessages,
   sendChatMessage,
   toggleMessageReaction,
@@ -32,9 +35,30 @@ import {
   listenBroadcasts,
   toMillis
 } from './barta-service.js';
+import {
+  loadPrefs,
+  savePrefs,
+  applyVisualPrefs,
+  closeFeatureModal,
+  openAccountSettingsModal,
+  openAppLanguageModal,
+  openChatPrefsModal,
+  openNotifPrefsModal,
+  openPrivacySettingsModal,
+  openSecurityModal,
+  openStorageDataModal,
+  openHelpSupportModal,
+  openAboutBartaModal,
+  openContactInfoModal,
+  openAddContactModal,
+  openChatTranslationModal,
+  openAiThreadSummaryModal,
+  promptPinModal
+} from './barta-features.js';
 
 (function () {
   // --- App State ---
+  let prefs = loadPrefs();
   let currentUser = null;
   let allUsers = [];
   let usersMap = new Map();
@@ -43,6 +67,7 @@ import {
   let activeMessages = [];
   let allStories = [];
   let chatFilter = 'all';
+  let contactsFilter = 'all';
   let replyingTo = null;
   let pendingStoryFile = null;
   let selectedStoryColor = '#0D7377';
@@ -842,6 +867,33 @@ import {
     });
 
     contactsSearchInput.addEventListener('input', renderContacts);
+    document.querySelectorAll('#contactsFilterPills [data-cfilter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#contactsFilterPills [data-cfilter]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        contactsFilter = btn.dataset.cfilter;
+        renderContacts();
+      });
+    });
+    document.getElementById('syncContactsBtn')?.addEventListener('click', () => {
+      renderContacts();
+      showToast(`Synced ${allUsers.length} Barta users`, 'success');
+    });
+    document.getElementById('addContactBtn')?.addEventListener('click', () => {
+      openAddContactModal(getFeatureCtx());
+    });
+    document.getElementById('contactsNewGroupBtn')?.addEventListener('click', () => {
+      document.getElementById('newGroupBtn')?.click();
+    });
+    document.getElementById('inviteFriendsPillBtn')?.addEventListener('click', async () => {
+      const bartaId = currentUser?.bartaId || `BT-${(currentUser?.id || '000000').slice(0, 6).toUpperCase()}`;
+      const text = `Connect with me on Barta Chat! My Barta ID is ${bartaId}. https://barta.chat/invite`;
+      if (navigator.share) {
+        try { await navigator.share({ title: 'Invite to Barta Chat', text }); return; } catch {}
+      }
+      await navigator.clipboard?.writeText(text);
+      showToast('Invite link copied to clipboard!', 'success');
+    });
 
     // Barta AI
     document.querySelectorAll('.ai-chip').forEach(ch => {
@@ -981,38 +1033,98 @@ import {
       });
     }
 
-    configurePinBtn.addEventListener('click', () => {
-      const existing = localStorage.getItem('barta_app_pin');
-      if (existing) {
-        if (confirm('Disable App Lock PIN?')) {
-          localStorage.removeItem('barta_app_pin');
-          pinStatusLabel.textContent = 'App Lock PIN: Disabled';
-          showToast('App Lock disabled', 'success');
+    function getFeatureCtx() {
+      return {
+        prefs,
+        currentUser,
+        allUsers,
+        usersMap,
+        allChannels,
+        allStories,
+        escapeHtml,
+        showToast,
+        toggleBlockUser,
+        toggleSavedContact,
+        startChatWithUser: async user => {
+          const ch = await resolveOrCreateDirectChannel(currentUser, user);
+          navBtns[0].click();
+          openChannelRoom(ch.id);
+        },
+        openEditProfile: () => document.getElementById('profileEditTopBtn')?.click(),
+        openQrPass: () => document.getElementById('viewQrPassBtn')?.click(),
+        updatePinLabel: () => {
+          const hasPin = Boolean(localStorage.getItem('barta_app_pin'));
+          pinStatusLabel.textContent = hasPin ? 'App Lock PIN: Enabled • 2FA & Sessions' : 'App Lock PIN: Disabled • 2FA & Sessions';
+        },
+        exportActiveOrFirstChat: () => {
+          if (activeChannelId) return document.getElementById('roomExportBtn')?.click();
+          showToast('Open any chat first to export its transcript.');
+        },
+        clearLocalCache: () => {
+          renderChatList();
+          renderContacts();
+        },
+        translateRecentMessages: async () => {
+          const recent = (activeMessages || []).filter(m => m.text).slice(-5);
+          if (recent.length === 0) return showToast('Open a chat with text messages to translate.');
+          const target = prefs.translateTo || 'bn';
+          const textBlock = recent.map(m => `${m.senderName || 'User'}: ${m.text}`).join('\n');
+          try {
+            const res = await fetch('/api/ai', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                messages: [{ role: 'user', text: `Translate only the following messages accurately into language code "${target}" without extra commentary:\n\n${textBlock}` }]
+              })
+            });
+            const data = await res.json();
+            const body = document.getElementById('featureModalBody');
+            if (body && data.reply) {
+              body.innerHTML = `<div class="fmodal-section" style="white-space:pre-wrap; line-height:1.5;">${escapeHtml(data.reply)}</div>`;
+            }
+          } catch {
+            showToast('Translation error', 'error');
+          }
         }
-        return;
-      }
-      const pin = prompt('Enter a 4-digit PIN for Barta App Lock:');
-      if (pin && /^\d{4,6}$/.test(pin.trim())) {
-        localStorage.setItem('barta_app_pin', pin.trim());
-        pinStatusLabel.textContent = 'App Lock PIN: Enabled';
-        showToast('App Lock PIN enabled!', 'success');
-      } else if (pin !== null) {
-        showToast('PIN must be 4-6 digits', 'error');
-      }
+      };
+    }
+
+    applyVisualPrefs(prefs);
+    document.getElementById('featureModalCloseBtn')?.addEventListener('click', closeFeatureModal);
+    document.getElementById('roomSummaryBtn')?.addEventListener('click', () => {
+      const ch = getActiveChannel();
+      const meta = ch ? resolveChannelMeta(ch) : { name: 'Chat' };
+      openAiThreadSummaryModal(meta.name, activeMessages, showToast);
+    });
+    document.getElementById('roomTranslateBtn')?.addEventListener('click', () => {
+      openChatTranslationModal(getFeatureCtx());
     });
 
-    privacyBtn.addEventListener('click', () => {
-      showToast('Privacy synced with your Barta account settings.');
+    document.querySelectorAll('.accent-pill[data-accent]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        prefs.accent = btn.dataset.accent;
+        savePrefs(prefs);
+        showToast(`Theme accent: ${btn.textContent}`, 'success');
+      });
     });
-    storageDataBtn.addEventListener('click', () => {
-      showToast(`Cached channels: ${allChannels.length}, Stories: ${allStories.length}`);
+
+    document.getElementById('settingsSearchInput')?.addEventListener('input', e => {
+      const q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll('#profileSettingsSection [data-setting-kw]').forEach(el => {
+        const text = `${el.textContent} ${el.dataset.settingKw || ''}`.toLowerCase();
+        el.classList.toggle('hidden', Boolean(q) && !text.includes(q));
+      });
     });
-    helpSupportBtn.addEventListener('click', () => {
-      window.open('https://barta.app/support', '_blank');
-    });
-    aboutBartaBtn.addEventListener('click', () => {
-      showToast('Barta (Chat) Web v2.5.0 • Synced with barta-chat-fee98');
-    });
+
+    document.getElementById('accountSettingsBtn')?.addEventListener('click', () => openAccountSettingsModal(getFeatureCtx()));
+    document.getElementById('appLanguageBtn')?.addEventListener('click', () => openAppLanguageModal(getFeatureCtx()));
+    document.getElementById('chatPrefsBtn')?.addEventListener('click', () => openChatPrefsModal(getFeatureCtx()));
+    document.getElementById('notifPrefsBtn')?.addEventListener('click', () => openNotifPrefsModal(getFeatureCtx()));
+    configurePinBtn.addEventListener('click', () => openSecurityModal(getFeatureCtx()));
+    privacyBtn.addEventListener('click', () => openPrivacySettingsModal(getFeatureCtx()));
+    storageDataBtn.addEventListener('click', () => openStorageDataModal(getFeatureCtx()));
+    helpSupportBtn.addEventListener('click', () => openHelpSupportModal(getFeatureCtx()));
+    aboutBartaBtn.addEventListener('click', () => openAboutBartaModal());
 
     logoutBtn.addEventListener('click', async () => {
       await logoutUser(currentUser?.id);
@@ -1044,19 +1156,104 @@ import {
     };
   }
 
+  function openChatRowMenu(ch, meta) {
+    const isLocked = Boolean(prefs.lockedChats[ch.id]);
+    const modal = document.getElementById('featureDetailModal');
+    const titleEl = document.getElementById('featureModalTitle');
+    const bodyEl = document.getElementById('featureModalBody');
+    if (!modal || !titleEl || !bodyEl) return;
+    titleEl.textContent = meta.name || 'Chat Options';
+    bodyEl.innerHTML = `
+      <div class="fmodal-list">
+        <button type="button" class="fmodal-choice" id="cmPinBtn"><span>${ch.isPinned ? '📌 Unpin Chat' : '📌 Pin Chat'}</span><span>›</span></button>
+        <button type="button" class="fmodal-choice" id="cmMuteBtn"><span>${ch.isMuted ? '🔔 Unmute Chat' : '🔇 Mute Chat'}</span><span>›</span></button>
+        <button type="button" class="fmodal-choice" id="cmArchiveBtn"><span>${ch.isArchived ? '📤 Unarchive Chat' : '📥 Archive Chat'}</span><span>›</span></button>
+        <button type="button" class="fmodal-choice" id="cmLockBtn"><span>${isLocked ? '🔓 Unlock Chat' : '🔒 Lock Chat (4-Digit PIN)'}</span><span>›</span></button>
+        <button type="button" class="fmodal-choice" id="cmSummaryBtn"><span>✨ AI Thread Summary</span><span>›</span></button>
+        <button type="button" class="fmodal-choice" id="cmDeleteBtn" style="color:#ff7b7b;"><span>🗑️ ${ch.isGroup ? 'Delete / Leave Group' : 'Delete Chat'}</span><span>›</span></button>
+      </div>
+    `;
+    modal.classList.remove('hidden');
+
+    bodyEl.querySelector('#cmPinBtn')?.addEventListener('click', async () => {
+      await updateChannelFields(ch.id, { isPinned: !ch.isPinned });
+      closeFeatureModal();
+      showToast(ch.isPinned ? 'Chat unpinned' : 'Chat pinned!');
+    });
+    bodyEl.querySelector('#cmMuteBtn')?.addEventListener('click', async () => {
+      await updateChannelFields(ch.id, { isMuted: !ch.isMuted });
+      closeFeatureModal();
+      showToast(ch.isMuted ? 'Notifications unmuted' : 'Chat muted');
+    });
+    bodyEl.querySelector('#cmArchiveBtn')?.addEventListener('click', async () => {
+      await updateChannelFields(ch.id, { isArchived: !ch.isArchived });
+      closeFeatureModal();
+      showToast(ch.isArchived ? 'Chat unarchived' : 'Chat archived');
+    });
+    bodyEl.querySelector('#cmLockBtn')?.addEventListener('click', () => {
+      const appPin = localStorage.getItem('barta_app_pin');
+      if (isLocked) {
+        promptPinModal('Unlock Chat PIN', 'Enter your 4-digit PIN to unlock this chat:', entered => {
+          if (entered !== (appPin || prefs.chatLockPin)) return showToast('Incorrect PIN. Try again.', 'error');
+          delete prefs.lockedChats[ch.id];
+          savePrefs(prefs);
+          closeFeatureModal();
+          renderChatList();
+          showToast('Chat unlocked!', 'success');
+        });
+      } else {
+        promptPinModal('Set Chat Lock PIN', 'Enter a 4-digit PIN to lock & hide this chat from your main list:', entered => {
+          if (!/^\d{4}$/.test(entered)) return showToast('PIN must be 4 digits', 'error');
+          if (!appPin) localStorage.setItem('barta_app_pin', entered);
+          prefs.chatLockPin = entered;
+          prefs.lockedChats[ch.id] = true;
+          savePrefs(prefs);
+          closeFeatureModal();
+          renderChatList();
+          showToast('Chat locked!', 'success');
+        });
+      }
+    });
+    bodyEl.querySelector('#cmSummaryBtn')?.addEventListener('click', () => {
+      closeFeatureModal();
+      openChannelRoom(ch.id);
+      setTimeout(() => openAiThreadSummaryModal(meta.name, activeMessages, showToast), 400);
+    });
+    bodyEl.querySelector('#cmDeleteBtn')?.addEventListener('click', async () => {
+      if (!confirm(`Delete "${meta.name}"?`)) return;
+      if (ch.isGroup) await leaveGroup(ch.id, currentUser.id);
+      else await deleteChannel(ch.id);
+      if (activeChannelId === ch.id) {
+        activeChannelId = null;
+        activeRoom.classList.add('hidden');
+        emptyRoomState.classList.remove('hidden');
+      }
+      closeFeatureModal();
+      showToast('Conversation removed');
+    });
+  }
+
   function renderChatList() {
     const q = chatSearchInput.value.trim().toLowerCase();
     let totalUnread = 0;
 
     const filtered = allChannels.filter(ch => {
       totalUnread += ch.unreadCount || 0;
+      const isLocked = Boolean(prefs.lockedChats[ch.id]);
+      if (chatFilter === 'locked') {
+        if (!isLocked) return false;
+      } else if (isLocked) {
+        return false;
+      }
+
       if (chatFilter === 'archived') {
         if (!ch.isArchived) return false;
-      } else if (ch.isArchived) {
+      } else if (chatFilter !== 'locked' && ch.isArchived) {
         return false;
       }
       if (chatFilter === 'unread' && !(ch.unreadCount > 0)) return false;
       if (chatFilter === 'pinned' && !ch.isPinned) return false;
+      if (chatFilter === 'groups' && !ch.isGroup) return false;
 
       if (q) {
         const meta = resolveChannelMeta(ch);
@@ -1078,7 +1275,12 @@ import {
     }
 
     if (filtered.length === 0) {
-      chatListContainer.innerHTML = `<div class="empty-state">No conversations yet.<br>Tap ✏️ above to message any Barta user!</div>`;
+      const emptyMsg = chatFilter === 'locked'
+        ? 'No locked chats.<br>Tap ⋮ on any chat to lock it with a 4-digit PIN.'
+        : chatFilter === 'archived'
+          ? 'No archived chats.'
+          : 'No conversations yet.<br>Tap ✏️ above to message any Barta user!';
+      chatListContainer.innerHTML = `<div class="empty-state">${emptyMsg}</div>`;
       return;
     }
 
@@ -1099,15 +1301,31 @@ import {
           </div>
           <div class="chat-row-bottom">
             <span class="chat-row-preview">${escapeHtml(ch.lastMessage || 'Start chatting...')}</span>
-            <span>
+            <span class="chat-row-badges">
               ${ch.isPinned ? '📌' : ''}
               ${ch.isMuted ? '🔇' : ''}
               ${ch.unreadCount > 0 ? `<span class="unread-pill">${ch.unreadCount}</span>` : ''}
+              <button type="button" class="chat-row-more-btn" title="More Options">⋮</button>
             </span>
           </div>
         </div>
       `;
-      row.addEventListener('click', () => openChannelRoom(ch.id));
+      row.querySelector('.chat-row-more-btn')?.addEventListener('click', e => {
+        e.stopPropagation();
+        openChatRowMenu(ch, meta);
+      });
+      row.addEventListener('click', () => {
+        if (prefs.lockedChats[ch.id]) {
+          const expected = localStorage.getItem('barta_app_pin') || prefs.chatLockPin;
+          promptPinModal('Unlock Chat', 'Enter your 4-digit PIN to unlock this conversation:', entered => {
+            if (entered !== expected) return showToast('Incorrect PIN. Try again.', 'error');
+            closeFeatureModal();
+            openChannelRoom(ch.id);
+          });
+          return;
+        }
+        openChannelRoom(ch.id);
+      });
       chatListContainer.appendChild(row);
     });
   }
@@ -1780,18 +1998,32 @@ import {
   // --- Contacts, Barta AI, Profile ---
   function renderContacts() {
     const q = contactsSearchInput.value.trim().toLowerCase();
-    const list = allUsers.filter(u => u.id !== currentUser?.id && (
-      !q || `${u.displayName || ''} ${u.username || ''} ${u.email || ''} ${u.phone || ''}`.toLowerCase().includes(q)
-    ));
+    const savedIds = new Set(currentUser?.savedContactIds || []);
+    const baseUsers = allUsers.filter(u => u.id !== currentUser?.id);
+    const manual = (prefs.manualContacts || []).map(m => ({ ...m, isManual: true }));
+    const combined = [...baseUsers, ...manual];
+
+    const sub = document.getElementById('contactsCountSub');
+    if (sub) sub.textContent = `People on Barta (${baseUsers.length})`;
+
+    const list = combined.filter(u => {
+      if (contactsFilter === 'online' && !u.isOnline) return false;
+      if (contactsFilter === 'saved' && !savedIds.has(u.id) && !u.isManual) return false;
+      if (q && !`${u.displayName || ''} ${u.username || ''} ${u.email || ''} ${u.phone || ''} ${u.bartaId || ''}`.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
 
     if (list.length === 0) {
-      contactsListContainer.innerHTML = '<div class="empty-state">No other registered Barta users found.</div>';
+      contactsListContainer.innerHTML = '<div class="empty-state">No contacts or Barta users found.</div>';
       return;
     }
 
     contactsListContainer.innerHTML = '';
     list.forEach(u => {
       const name = u.displayName || u.username || u.email || 'Barta User';
+      const isSaved = savedIds.has(u.id) || u.isManual;
       const row = document.createElement('div');
       row.className = 'chat-row';
       row.innerHTML = `
@@ -1801,16 +2033,31 @@ import {
         </div>
         <div class="chat-row-body">
           <div class="chat-row-top">
-            <span class="chat-row-name">${escapeHtml(name)}</span>
-            <span class="chat-row-time">${u.isOnline ? 'Online' : formatTime(u.lastSeenTime)}</span>
+            <span class="chat-row-name">${escapeHtml(name)} ${isSaved ? '★' : ''}</span>
+            <span class="chat-row-time">${u.isManual ? 'Invite' : (u.isOnline ? 'Online' : formatTime(u.lastSeenTime))}</span>
           </div>
-          <div class="chat-row-preview">${escapeHtml(u.statusMessage || u.email || '')}</div>
+          <div class="chat-row-bottom">
+            <span class="chat-row-preview">${escapeHtml(u.statusMessage || u.phone || u.email || 'Available on Barta')}</span>
+            <button type="button" class="chat-row-more-btn" title="${u.isManual ? 'Invite' : 'Message'}">${u.isManual ? '🔗' : '💬'}</button>
+          </div>
         </div>
       `;
-      row.addEventListener('click', async () => {
+      row.querySelector('.chat-row-more-btn')?.addEventListener('click', async e => {
+        e.stopPropagation();
+        if (u.isManual) {
+          document.getElementById('inviteFriendsPillBtn')?.click();
+          return;
+        }
         const ch = await resolveOrCreateDirectChannel(currentUser, u);
         navBtns[0].click();
         openChannelRoom(ch.id);
+      });
+      row.addEventListener('click', () => {
+        if (u.isManual) {
+          document.getElementById('inviteFriendsPillBtn')?.click();
+          return;
+        }
+        openContactInfoModal(getFeatureCtx(), u);
       });
       contactsListContainer.appendChild(row);
     });
