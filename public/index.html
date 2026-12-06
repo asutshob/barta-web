@@ -8,14 +8,15 @@
 <style>
 :root{
   color-scheme:dark;
-  --bg:#02100c;
-  --mint:#34f0bb;
+  --bg:#020c10;
+  --mint:#2ef7c1;
+  --cyan:#38bdf8;
   --emerald:#10b981;
-  --red:#ff4d5a;
-  --text:#f2fbf7;
-  --muted:#a5c7ba;
-  --line:rgba(52,240,187,.24);
-  --glass:rgba(3,19,15,.72);
+  --red:#ff4769;
+  --text:#f3fcf9;
+  --muted:#b4d4c8;
+  --line:rgba(46,247,193,.28);
+  --glass:rgba(3,20,22,.78);
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{background:var(--bg);scrollbar-width:none;scroll-behavior:smooth}
@@ -27,29 +28,36 @@ body{font-family:'Outfit','Noto Sans Bengali',sans-serif;color:var(--text);overf
 .lb{position:absolute;left:0;top:0;font:600 9px 'Unbounded',sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--mint);white-space:nowrap;text-shadow:0 2px 10px rgba(0,0,0,.95);transition:opacity .3s}
 .lb::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--red);margin-right:6px;box-shadow:0 0 8px var(--red)}
 
+/* Scroll Progress Line */
+.scroll-prog{
+  position:fixed;z-index:50;top:0;left:0;height:2.5px;width:0%;
+  background:linear-gradient(90deg,var(--red),var(--mint),var(--cyan));
+  box-shadow:0 0 12px var(--mint);transition:width .08s linear;
+}
+
 /* Crisp Floating Glass Header */
 .topbar{
   position:fixed;z-index:40;top:0;left:0;right:0;
   padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;
   display:flex;align-items:center;justify-content:space-between;
-  background:linear-gradient(180deg,rgba(2,16,12,.88) 0%,rgba(2,16,12,.45) 70%,transparent 100%);
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  background:linear-gradient(180deg,rgba(2,12,16,.92) 0%,rgba(2,12,16,.5) 70%,transparent 100%);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
 }
 .brand-pill{
   display:inline-flex;align-items:center;gap:9px;
   font:700 12px 'Unbounded',sans-serif;letter-spacing:3px;color:var(--text);
 }
-.brand-pill img{width:22px;height:22px;border-radius:50%;box-shadow:0 0 12px rgba(52,240,187,.45)}
+.brand-pill img{width:22px;height:22px;border-radius:50%;box-shadow:0 0 14px rgba(46,247,193,.5)}
 .web{
   display:inline-flex;align-items:center;gap:6px;
   padding:6px 13px;border-radius:999px;
   border:1px solid var(--line);
-  background:rgba(3,19,15,.78);
+  background:rgba(3,20,22,.82);
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   color:var(--muted);font-size:11px;font-weight:500;text-decoration:none;letter-spacing:.4px;
   transition:border-color .2s,transform .2s,background .2s;
 }
-.web:hover{border-color:var(--mint);background:rgba(16,185,129,.14);transform:translateY(-1px)}
+.web:hover{border-color:var(--mint);background:rgba(46,247,193,.15);transform:translateY(-1px)}
 .web b{color:var(--mint);font-weight:700}
 
 main{position:relative;z-index:2}
@@ -59,79 +67,80 @@ main{position:relative;z-index:2}
 /* Glass Panels */
 .pn{
   max-width:520px;padding:28px;border-radius:28px;
-  background:linear-gradient(160deg,rgba(3,22,17,.82),rgba(2,16,12,.52));
+  background:linear-gradient(155deg,rgba(4,28,26,.86),rgba(2,14,18,.62));
   border:1px solid var(--line);
-  box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);
+  box-shadow:0 24px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1);
   backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
   opacity:0;transform:translateY(36px);transition:opacity .85s cubic-bezier(.16,1,.3,1),transform .85s cubic-bezier(.16,1,.3,1);
 }
 .pn.in,.cd.in,.t.in{opacity:1;transform:none}
 .lab{display:inline-flex;align-items:center;gap:8px;font:600 10px 'Unbounded',sans-serif;letter-spacing:3.2px;text-transform:uppercase;color:var(--mint);margin-bottom:14px}
-.lab::before{content:"";width:18px;height:1.5px;background:linear-gradient(90deg,var(--red),var(--mint))}
+.lab::before{content:"";width:18px;height:1.5px;background:linear-gradient(90deg,var(--red),var(--mint),var(--cyan))}
 h2{font:700 24px/1.25 'Unbounded','Noto Sans Bengali',sans-serif;margin-bottom:12px;letter-spacing:-.02em}
 .pn p{font-size:15.5px;line-height:1.68;font-weight:300;color:var(--muted)}
 
 /* Flagship Hero */
-.hero{display:flex;align-items:center;padding-top:calc(84px + env(safe-area-inset-top,0px));padding-bottom:8vh;text-align:left}
+.hero{position:relative;display:flex;align-items:center;padding-top:calc(82px + env(safe-area-inset-top,0px));padding-bottom:84px;text-align:left}
 .hero-inner{max-width:600px;width:100%}
 .hero-badge{
   display:inline-flex;align-items:center;gap:8px;
   padding:6px 14px;border-radius:999px;
-  background:rgba(52,240,187,.09);border:1px solid rgba(52,240,187,.28);
+  background:linear-gradient(90deg,rgba(46,247,193,.12),rgba(56,189,248,.1));
+  border:1px solid rgba(46,247,193,.32);
   font:600 10px 'Unbounded',sans-serif;letter-spacing:2.4px;color:var(--mint);
   margin-bottom:14px;
 }
 .hero-badge i{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px var(--mint);display:inline-block}
 .hero h1{
   font:800 clamp(84px,24vw,196px)/1.02 'Noto Sans Bengali',sans-serif;
-  background:linear-gradient(180deg,#ffffff 10%,var(--mint) 68%,#0aa374 100%);
+  background:linear-gradient(170deg,#ffffff 8%,var(--mint) 62%,var(--cyan) 100%);
   -webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 12px 44px rgba(52,240,187,.35));
+  filter:drop-shadow(0 12px 48px rgba(46,247,193,.38));
   margin-bottom:10px;
 }
 .hero-sub{
-  max-width:460px;font-size:16.5px;line-height:1.62;color:#cfe7dd;font-weight:300;
-  margin-bottom:26px;text-shadow:0 2px 16px rgba(0,0,0,.85);
+  max-width:460px;font-size:16.5px;line-height:1.62;color:#d6eee5;font-weight:300;
+  margin-bottom:24px;text-shadow:0 2px 18px rgba(0,0,0,.9);
 }
 
 /* Primary Flagship Download CTA */
 .dl{
   position:relative;overflow:hidden;
   display:flex;align-items:center;justify-content:space-between;gap:16px;
-  width:100%;max-width:460px;min-height:86px;padding:18px 24px;
+  width:100%;max-width:460px;min-height:84px;padding:18px 24px;
   border-radius:26px;
-  background:linear-gradient(125deg,#66fbd2 0%,#16c991 58%,#0b956a 100%);
-  color:#02221a;text-decoration:none;
-  box-shadow:0 0 0 1px rgba(255,255,255,.35) inset,0 20px 60px rgba(16,185,129,.48);
+  background:linear-gradient(125deg,#76fde0 0%,#22d8a3 55%,#0ea5e9 100%);
+  color:#022019;text-decoration:none;
+  box-shadow:0 0 0 1px rgba(255,255,255,.4) inset,0 20px 60px rgba(34,216,163,.46);
   transition:transform .2s,box-shadow .2s;
   animation:pl 2.8s ease-in-out infinite;
 }
-.dl:hover{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(255,255,255,.45) inset,0 24px 72px rgba(52,240,187,.7)}
+.dl:hover{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(255,255,255,.5) inset,0 24px 72px rgba(46,247,193,.72)}
 .dl:active{transform:scale(.98)}
-.dl::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);transform:skewX(-20deg);animation:sh 3.6s ease-in-out infinite}
+.dl::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.62),transparent);transform:skewX(-20deg);animation:sh 3.6s ease-in-out infinite}
 @keyframes sh{0%,50%{left:-60%}100%{left:130%}}
-@keyframes pl{50%{box-shadow:0 0 0 1px rgba(255,255,255,.35) inset,0 20px 76px rgba(52,240,187,.78)}}
+@keyframes pl{50%{box-shadow:0 0 0 1px rgba(255,255,255,.4) inset,0 20px 78px rgba(46,247,193,.78)}}
 .dl-left{display:flex;align-items:center;gap:14px}
 .dl-ico{
   width:46px;height:46px;border-radius:15px;
-  background:rgba(2,34,26,.14);display:grid;place-items:center;flex:none;
+  background:rgba(2,32,25,.15);display:grid;place-items:center;flex:none;
 }
 .dl svg{width:24px;height:24px}
 .dl strong{display:block;font:700 18px 'Unbounded',sans-serif;letter-spacing:-.02em}
-.dl em{display:block;font:500 11.5px 'Outfit','Noto Sans Bengali',sans-serif;font-style:normal;opacity:.82;margin-top:3px}
+.dl em{display:block;font:500 11.5px 'Outfit','Noto Sans Bengali',sans-serif;font-style:normal;opacity:.85;margin-top:3px}
 .dl-pill{
-  padding:6px 10px;border-radius:999px;background:rgba(2,34,26,.16);
+  padding:6px 10px;border-radius:999px;background:rgba(2,32,25,.16);
   font:700 10px 'Unbounded',sans-serif;letter-spacing:1px;flex:none;
 }
 
-/* Flagship Creators Bar (A.S. Utshob & E.A. Soukhin) */
+/* Flagship Creators Bar (A.S. Utshob & E.A. Soukhin - names only) */
 .creators-front{
-  margin-top:22px;max-width:460px;
-  padding:14px 16px;border-radius:20px;
-  background:linear-gradient(145deg,rgba(3,22,17,.82),rgba(3,19,15,.55));
-  border:1px solid rgba(52,240,187,.24);
+  margin-top:18px;max-width:460px;
+  padding:13px 16px;border-radius:20px;
+  background:linear-gradient(145deg,rgba(4,28,26,.84),rgba(2,14,18,.62));
+  border:1px solid rgba(46,247,193,.26);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  box-shadow:0 12px 32px rgba(0,0,0,.35);
+  box-shadow:0 12px 32px rgba(0,0,0,.38);
 }
 .creators-kicker{
   font:600 9px 'Unbounded',sans-serif;letter-spacing:2.6px;text-transform:uppercase;
@@ -140,19 +149,36 @@ h2{font:700 24px/1.25 'Unbounded','Noto Sans Bengali',sans-serif;margin-bottom:1
 .creators-kicker span{width:6px;height:6px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red)}
 .creators-row{display:flex;flex-wrap:wrap;gap:10px}
 .creator-chip{
-  flex:1 1 180px;display:flex;align-items:center;gap:10px;
-  padding:9px 12px;border-radius:14px;
-  background:rgba(52,240,187,.07);border:1px solid rgba(52,240,187,.2);
+  flex:1 1 170px;display:flex;align-items:center;gap:10px;
+  padding:10px 13px;border-radius:14px;
+  background:linear-gradient(135deg,rgba(46,247,193,.1),rgba(56,189,248,.07));
+  border:1px solid rgba(46,247,193,.24);
 }
-.creator-av{
-  width:32px;height:32px;border-radius:10px;
-  background:linear-gradient(135deg,var(--mint),#0b9a6d);
-  color:#02221a;font:800 11px 'Unbounded',sans-serif;
-  display:grid;place-items:center;flex:none;
+.creator-dot{
+  width:9px;height:9px;border-radius:50%;flex:none;
+  background:var(--mint);box-shadow:0 0 10px var(--mint);
 }
-.creator-av.alt{background:linear-gradient(135deg,#ff6b76,#c4202c);color:#fff}
-.creator-chip b{display:block;font:700 12.5px 'Unbounded',sans-serif;color:#fff;letter-spacing:.2px}
-.creator-chip small{display:block;font-size:11px;color:var(--mint);opacity:.85}
+.creator-dot.alt{background:var(--red);box-shadow:0 0 10px var(--red)}
+.creator-chip b{display:block;font:700 13px 'Unbounded',sans-serif;color:#fff;letter-spacing:.3px}
+
+/* Inviting Scroll Cue */
+.scroll-cue{
+  position:absolute;left:50%;bottom:20px;transform:translateX(-50%);
+  display:inline-flex;align-items:center;gap:10px;
+  padding:9px 18px;border-radius:999px;
+  background:rgba(3,20,22,.82);border:1px solid rgba(46,247,193,.38);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  color:var(--text);text-decoration:none;
+  font:600 11px 'Unbounded',sans-serif;letter-spacing:1.4px;text-transform:uppercase;
+  box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 20px rgba(46,247,193,.18);
+  animation:bob 2s ease-in-out infinite;
+  white-space:nowrap;
+}
+.scroll-cue i{
+  width:20px;height:20px;border-radius:50%;background:var(--mint);color:#022019;
+  display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;
+}
+@keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-7px)}}
 
 /* App Screenshots Showcase */
 .sh2{
@@ -210,6 +236,7 @@ footer a{color:var(--mint);text-decoration:none}
 </style>
 </head>
 <body>
+<div class="scroll-prog" id="scrollProg"></div>
 <canvas id="gl"></canvas>
 <div class="lbs" id="lbs"></div>
 
@@ -242,22 +269,23 @@ footer a{color:var(--mint);text-decoration:none}
       </a>
 
       <div class="creators-front">
-        <div class="creators-kicker"><span></span> Built &amp; Engineered By</div>
+        <div class="creators-kicker"><span></span> Built By</div>
         <div class="creators-row">
           <div class="creator-chip">
-            <div class="creator-av">AS</div>
-            <div><b>A.S. Utshob</b><small>Creator &amp; Lead Architect</small></div>
+            <span class="creator-dot"></span>
+            <b>A.S. Utshob</b>
           </div>
           <div class="creator-chip">
-            <div class="creator-av alt">EA</div>
-            <div><b>E.A. Soukhin</b><small>Co-Creator &amp; Designer</small></div>
+            <span class="creator-dot alt"></span>
+            <b>E.A. Soukhin</b>
           </div>
         </div>
       </div>
     </div>
+    <a href="#sec-problem" class="scroll-cue">Scroll to explore 3D <i>↓</i></a>
   </section>
 
-  <section class="sec">
+  <section class="sec" id="sec-problem">
     <div class="pn">
       <div class="lab">The problem</div>
       <h2>Chats in one app. Portals in another. Helplines somewhere else.</h2>
@@ -386,9 +414,11 @@ function lerpA(a,b,t){return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[
 var cp=new THREE.Vector3(0,10,6),cl=new THREE.Vector3(0,0,.2),mx=0,my=0,tx=0,ty=0,clk=new THREE.Clock(),tv=new THREE.Vector3();
 addEventListener('mousemove',function(e){tx=e.clientX/innerWidth*2-1;ty=e.clientY/innerHeight*2-1;});
 addEventListener('resize',function(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();});
+var sp=document.getElementById('scrollProg');
 function tick(){
   requestAnimationFrame(tick);
   var t=clk.getElapsedTime(),m=document.documentElement.scrollHeight-innerHeight,s=m>0?Math.min(1,Math.max(0,scrollY/m)):0;
+  if(sp)sp.style.width=(s*100).toFixed(2)+'%';
   var i=0;while(i<KF.length-2&&s>KF[i+1].s)i++;
   var a=KF[i],b=KF[i+1],u=Math.max(0,Math.min(1,(s-a.s)/(b.s-a.s)));u=u*u*(3-2*u);
   var P1=lerpA(a.p,b.p,u),L1=lerpA(a.l,b.l,u),asp=innerWidth/innerHeight,f=asp<.8?1.55:1;
