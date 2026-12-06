@@ -65,7 +65,7 @@ const server = http.createServer((rawReq, rawRes) => {
       try { rawReq.body = JSON.parse(bodyBuffer); } catch (e) { /* keep raw */ }
     }
 
-    const reqPath = pathname === '/' ? '/index.html' : pathname;
+    const reqPath = pathname === '/' ? '/index.html' : (pathname === '/app' ? '/app.html' : pathname);
     const safePath = path.normalize(path.join(PUBLIC_DIR, reqPath));
     if (!safePath.startsWith(PUBLIC_DIR)) {
       return res.status(403).send('Forbidden');

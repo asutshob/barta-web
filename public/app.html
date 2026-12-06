@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Barta (Chat) — The first simple &amp; secure chat platform in Bangladesh</title>
+  <link rel="icon" type="image/svg+xml" href="assets/barta_logo_circle.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="dark">
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Optional App Lock PIN Screen -->
+  <div id="pinLockOverlay" class="pin-overlay hidden">
+    <div class="pin-card">
+      <img src="assets/barta_logo_circle.svg" alt="Barta" class="pin-logo">
+      <h2>Barta App Lock</h2>
+      <p>Enter your 4-digit PIN to unlock chats</p>
+      <input id="pinUnlockInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••" class="pin-input">
+      <button id="pinUnlockBtn" class="btn-barta-green full-width">Unlock</button>
+    </div>
+  </div>
+
+  <!-- AUTH SCREEN (Matches Barta APK Login Screenshot) -->
+  <div id="authScreen" class="auth-screen lamp-on">
+    <!-- Top Bar: Direct APK Download + Language Switch -->
+    <div class="auth-topbar">
+      <a href="/downloads/Barta-Chat.apk" download="Barta-Chat.apk" class="btn-apk-download-top" id="homeApkDownloadTop">
+        <span>⬇</span> <span>Download APK</span>
+      </a>
+      <div class="lang-pill" id="authLangPill">
+        <button type="button" class="lang-opt active" data-lang="en">English</button>
+        <button type="button" class="lang-opt" data-lang="bn">বাংলা</button>
+      </div>
+    </div>
+
+    <!-- Interactive Hanging Lamp + Pull Cord -->
+    <div class="lamp-stage" id="lampStage">
+      <div class="lamp-fixture">
+        <div class="lamp-wire"></div>
+        <div class="lamp-shade"></div>
+        <div class="lamp-bulb"></div>
+        <div class="lamp-cone" id="lampCone"></div>
+      </div>
+      <button type="button" class="lamp-cord-btn" id="lampCordBtn" title="Tap cord to toggle lamp">
+        <span class="cord-line"></span>
+        <span class="cord-knob"></span>
+      </button>
+      <button type="button" class="lamp-hint-pill" id="lampHintPill">
+        <span>💡</span> <span id="lampHintText">(Tap cord to turn off)</span>
+      </button>
+    </div>
+
+    <!-- Brand Hero -->
+    <div class="auth-brand-hero">
+      <img src="assets/barta_logo_circle.svg" alt="Barta Logo" class="auth-logo-circle">
+      <h1 class="auth-brand-title">Barta (Chat)</h1>
+      <p class="auth-brand-sub" id="authSubtitleText">The first simple &amp; secure chat platform in Bangladesh</p>
+      <a href="/downloads/Barta-Chat.apk" download="Barta-Chat.apk" class="btn-apk-download-hero" id="homeApkDownloadHero">
+        <span class="apk-dl-ico">📱</span>
+        <span>
+          <strong>Download Barta Chat App (APK)</strong>
+          <small>v2.5.0 • Direct Download • ডাউনলোড করে Install করুন</small>
+        </span>
+        <span class="apk-dl-arrow">⬇</span>
+      </a>
+    </div>
+
+    <!-- Dark Navy Auth Card -->
+    <div class="auth-card-apk">
+      <div class="auth-seg-tabs">
+        <button class="auth-seg-tab active" data-auth-tab="signin" type="button" id="tabLoginLbl">Login</button>
+        <button class="auth-seg-tab" data-auth-tab="signup" type="button" id="tabSignupLbl">Sign Up</button>
+      </div>
+
+      <div id="authError" class="auth-error hidden"></div>
+
+      <!-- Sign In Form -->
+      <form id="signinForm" class="auth-form">
+        <div class="apk-input-wrap">
+          <span class="apk-input-ico">👤</span>
+          <input id="loginEmail" type="email" required placeholder="Enter Gmail address (@gmail.com)">
+        </div>
+        <div class="apk-input-wrap">
+          <span class="apk-input-ico">🔒</span>
+          <input id="loginPassword" type="password" required placeholder="Enter Password">
+          <button type="button" class="apk-eye-btn" id="toggleLoginPwd" title="Show/Hide Password">👁️</button>
+        </div>
+
+        <div class="auth-signin-row">
+          <button type="submit" class="btn-barta-green" id="signInSubmitBtn">Sign In</button>
+          <button type="button" class="btn-bio-square" id="bioQuickBtn" title="Login with Biometrics">👆</button>
+        </div>
+
+        <div class="forgot-row">
+          <button type="button" class="forgot-link" id="openResetTabBtn">Forgot Password?</button>
+        </div>
+      </form>
+
+      <!-- Sign Up Form -->
+      <form id="signupForm" class="auth-form hidden">
+        <div class="apk-input-wrap">
+          <span class="apk-input-ico">🪪</span>
+          <input id="regName" type="text" required placeholder="Full Name (e.g. A.S. UTSHOB)">
+        </div>
+        <div class="form-row-2">
+          <div class="apk-input-wrap">
+            <span class="apk-input-ico">@</span>
+            <input id="regUsername" type="text" placeholder="Username">
+          </div>
+          <div class="apk-input-wrap">
+            <span class="apk-input-ico">📞</span>
+            <input id="regPhone" type="tel" placeholder="+88017...">
+          </div>
+        </div>
+        <div class="apk-input-wrap">
+          <span class="apk-input-ico">✉️</span>
+          <input id="regEmail" type="email" required placeholder="Enter Gmail address (@gmail.com)">
+        </div>
+        <div class="apk-input-wrap">
+          <span class="apk-input-ico">🔒</span>
+          <input id="regPassword" type="password" minlength="6" required placeholder="Create Password (min 6 chars)">
+        </div>
+        <button type="submit" class="btn-barta-green full-width">Create Barta Account</button>
+      </form>
+
+      <!-- Reset Password Form -->
+      <form id="resetForm" class="auth-form hidden">
+        <div class="apk-input-wrap">
+          <span class="apk-input-ico">✉️</span>
+          <input id="resetEmail" type="email" required placeholder="Enter your account email">
+        </div>
+        <button type="submit" class="btn-barta-green full-width">Send Password Reset Link</button>
+        <button type="button" class="forgot-link" id="backToLoginBtn" style="text-align:center;">← Back to Login</button>
+      </form>
+
+      <div class="auth-divider"><span>OR</span></div>
+
+      <button id="googleSignInBtn" type="button" class="btn-apk-outline full-width">
+        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg>
+        <span>Continue with Google</span>
+      </button>
+
+      <button id="biometricBtn" type="button" class="btn-apk-outline bio-outline full-width">
+        <span>👆</span>
+        <span>Login with Biometrics</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN BARTA APP SHELL -->
+  <div id="mainApp" class="barta-shell hidden">
+    <!-- 6-Tab Bottom Nav (Mobile) / Left Rail (Desktop) matching APK -->
+    <nav class="nav-rail" aria-label="Primary Navigation">
+      <div class="nav-brand-mini" title="Barta (Chat)">
+        <img src="assets/barta_logo_circle.svg" alt="Barta">
+      </div>
+      <button class="nav-btn active" data-section="chats" type="button">
+        <span class="nav-ico">💬</span>
+        <span class="nav-lbl">Chats</span>
+        <span id="navUnreadBadge" class="nav-badge hidden">0</span>
+      </button>
+      <button class="nav-btn" data-section="groups" type="button">
+        <span class="nav-ico">👥</span>
+        <span class="nav-lbl">Groups</span>
+      </button>
+      <button class="nav-btn" data-section="stories" type="button">
+        <span class="nav-ico">⭕</span>
+        <span class="nav-lbl">Status</span>
+      </button>
+      <button class="nav-btn" data-section="services" type="button">
+        <span class="nav-ico">🏢</span>
+        <span class="nav-lbl">Services</span>
+      </button>
+      <button class="nav-btn" data-section="contacts" type="button">
+        <span class="nav-ico">📇</span>
+        <span class="nav-lbl">Contacts</span>
+      </button>
+      <button class="nav-btn" data-section="profile" type="button">
+        <span class="nav-ico">👤</span>
+        <span class="nav-lbl">Profile</span>
+      </button>
+    </nav>
+
+    <!-- Left/Main Content Pane -->
+    <aside id="leftPane" class="left-pane">
+      <!-- Broadcast Announcement Banner -->
+      <div id="broadcastBanner" class="broadcast-banner hidden">
+        <span id="broadcastText"></span>
+        <button id="dismissBroadcastBtn" type="button">&times;</button>
+      </div>
+
+      <!-- SECTION: CHATS -->
+      <section id="sec-chats" class="pane-section active">
+        <header class="barta-engine-header">
+          <div class="pane-title-wrap">
+            <img src="assets/barta_logo_circle.svg" alt="Barta" class="header-logo">
+            <div>
+              <h2>Barta Engine • Chats</h2>
+              <span id="headerOnlineCount" class="sub-status">Syncing...</span>
+            </div>
+          </div>
+          <div class="pane-actions">
+            <button id="newChatBtn" class="icon-btn primary" title="New Chat">✏️</button>
+          </div>
+        </header>
+
+        <div class="search-box-wrap">
+          <input id="chatSearchInput" type="search" placeholder="Search chats or messages..." class="search-input">
+        </div>
+
+        <div class="filter-pills">
+          <button class="pill active" data-filter="all" type="button">All</button>
+          <button class="pill" data-filter="unread" type="button">Unread</button>
+          <button class="pill" data-filter="pinned" type="button">Pinned</button>
+          <button class="pill" data-filter="groups" type="button">Groups</button>
+          <button class="pill" data-filter="archived" type="button">Archived</button>
+          <button class="pill" data-filter="locked" type="button">🔒 Locked</button>
+        </div>
+
+        <div id="miniStoriesStrip" class="mini-stories-strip"></div>
+
+        <div id="chatListContainer" class="list-scroll">
+          <div class="loading-spinner-wrap"><div class="spinner"></div><span>Loading chats...</span></div>
+        </div>
+      </section>
+
+      <!-- SECTION: GROUPS -->
+      <section id="sec-groups" class="pane-section">
+        <header class="barta-engine-header">
+          <div class="pane-title-wrap">
+            <img src="assets/barta_logo_circle.svg" alt="Barta" class="header-logo">
+            <div>
+              <h2>Barta Engine • Groups</h2>
+              <span class="sub-status">Community &amp; team channels</span>
+            </div>
+          </div>
+          <div class="pane-actions">
+            <button id="newGroupBtn" class="icon-btn primary" title="Create Group">➕</button>
+          </div>
+        </header>
+        <div class="search-box-wrap">
+          <input id="groupSearchInput" type="search" placeholder="Search groups..." class="search-input">
+        </div>
+        <div id="groupsListContainer" class="list-scroll">
+          <div class="loading-spinner-wrap"><div class="spinner"></div><span>Loading groups...</span></div>
+        </div>
+      </section>
+
+      <!-- SECTION: STATUS / STORIES -->
+      <section id="sec-stories" class="pane-section">
+        <header class="barta-engine-header">
+          <div class="pane-title-wrap">
+            <img src="assets/barta_logo_circle.svg" alt="Barta" class="header-logo">
+            <div>
+              <h2>Barta Engine • Status</h2>
+              <span class="sub-status">24-hour disappearing updates</span>
+            </div>
+          </div>
+          <div class="pane-actions">
+            <button id="createTextStoryBtn" class="icon-btn" title="New Text Story">Aa</button>
+            <button id="createMediaStoryBtn" class="icon-btn primary" title="Upload Photo/Video Story">📷</button>
+          </div>
+        </header>
+        <div id="storiesListContainer" class="list-scroll">
+          <div class="loading-spinner-wrap"><div class="spinner"></div><span>Loading stories...</span></div>
+        </div>
+      </section>
+
+      <!-- SECTION: SERVICES (সেবা কেন্দ্র — Exact Match to Screenshots 1 & 2) -->
+      <section id="sec-services" class="pane-section services-page-bg">
+        <div class="services-scroll">
+          <!-- Sangsad Hero Banner -->
+          <div class="seba-hero">
+            <img src="assets/bg_sangsad_hero.jpg" alt="National Parliament" class="seba-hero-bg">
+            <div class="seba-hero-overlay"></div>
+            <div class="seba-hero-top">
+              <div class="seba-brand-row">
+                <img src="assets/barta_logo_circle.svg" alt="Barta" class="seba-mini-logo">
+                <div>
+                  <div class="seba-brand-bn">বার্তা</div>
+                  <div class="seba-brand-en">(Chat)</div>
+                </div>
+              </div>
+            </div>
+            <div class="seba-hero-titles">
+              <h2>⊞ সেবা কেন্দ্র</h2>
+              <p>প্রয়োজনীয় সরকারি, ভ্রমণ ও জরুরি সেবা এক জায়গায়</p>
+            </div>
+          </div>
+
+          <!-- Overlapping Search Pill -->
+          <div class="seba-search-wrap">
+            <div class="seba-search-pill">
+              <span>🔍</span>
+              <input id="servicesSearchInput" type="search" placeholder="সেবা খুঁজুন... (যেমন: ভূমি সেবা, রেলওয়ে, ৯৯৯)">
+            </div>
+          </div>
+
+          <!-- Categorized Service Sections rendered dynamically -->
+          <div id="servicesContainer" class="seba-sections"></div>
+
+          <!-- Bangladesh Flag Wave Footer -->
+          <div class="bd-wave-footer">
+            <div class="bd-wave-green"></div>
+            <div class="bd-wave-red"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: CONTACTS -->
+      <section id="sec-contacts" class="pane-section">
+        <header class="barta-engine-header">
+          <div class="pane-title-wrap">
+            <img src="assets/barta_logo_circle.svg" alt="Barta" class="header-logo">
+            <div>
+              <h2>Barta Engine • Contacts</h2>
+              <span id="contactsCountSub" class="sub-status">Barta Global Users Directory</span>
+            </div>
+          </div>
+          <div class="pane-actions">
+            <button id="syncContactsBtn" class="icon-btn" type="button" title="Refresh / Sync Users">🔄</button>
+            <button id="addContactBtn" class="icon-btn" type="button" title="Add Contact">➕</button>
+            <button id="contactsNewGroupBtn" class="icon-btn primary" type="button" title="New Group Chat">👥</button>
+          </div>
+        </header>
+        <div class="search-box-wrap">
+          <input id="contactsSearchInput" type="search" placeholder="Search name, number or Barta users..." class="search-input">
+        </div>
+        <div class="filter-pills" id="contactsFilterPills">
+          <button class="pill active" data-cfilter="all" type="button">All Contacts</button>
+          <button class="pill" data-cfilter="online" type="button">On Barta</button>
+          <button class="pill" data-cfilter="saved" type="button">Saved</button>
+          <button class="pill" id="inviteFriendsPillBtn" type="button">🔗 Invite</button>
+        </div>
+        <div id="contactsListContainer" class="list-scroll">
+          <div class="loading-spinner-wrap"><div class="spinner"></div><span>Loading contacts...</span></div>
+        </div>
+      </section>
+
+      <!-- SECTION: PROFILE & SETTINGS (Exact Match to Screenshots 3 & 4) -->
+      <section id="sec-profile" class="pane-section">
+        <header class="barta-engine-header">
+          <div class="pane-title-wrap">
+            <img src="assets/barta_logo_circle.svg" alt="Barta" class="header-logo">
+            <div>
+              <h2>Barta Engine • Profile</h2>
+              <span class="sub-status">Account, security &amp; settings</span>
+            </div>
+          </div>
+          <div class="pane-actions">
+            <button id="profileSearchBtn" class="icon-btn" title="Search">🔍</button>
+            <button id="profileBellBtn" class="icon-btn" title="Notifications">🔔</button>
+            <button id="profileGearBtn" class="icon-btn" title="Scroll to Settings">⚙️</button>
+          </div>
+        </header>
+
+        <div class="list-scroll profile-apk-scroll">
+          <!-- Top Profile Card -->
+          <div class="profile-apk-top">
+            <div class="profile-top-actions">
+              <button type="button" class="circle-soft-btn" id="profileQrTopBtn" title="View QR Pass">📱</button>
+              <button type="button" class="circle-soft-btn" id="profileEditTopBtn" title="Edit Profile">✏️</button>
+            </div>
+
+            <div class="profile-avatar-ring-wrap">
+              <img id="myProfileAvatar" class="profile-apk-avatar hidden" alt="Avatar">
+              <div id="myProfileInitial" class="profile-apk-initial">📷<span>Add Photo</span></div>
+              <label for="avatarFileInput" class="change-photo-pill">📷 Change</label>
+              <input id="avatarFileInput" type="file" accept="image/*" class="hidden">
+            </div>
+
+            <h2 id="myProfileNameDisplay" class="profile-apk-name">Barta User</h2>
+            <div class="profile-apk-online"><span class="dot-green"></span> Online</div>
+            <p id="myProfileBioDisplay" class="profile-apk-bio">Hey there! I am using Barta Chat.</p>
+
+            <div class="profile-cta-row">
+              <button type="button" id="openEditProfileModalBtn" class="btn-barta-pill-green">✏️ Edit Profile</button>
+              <button type="button" id="shareProfileBtn" class="btn-barta-pill-dark">🔗 Share Profile</button>
+            </div>
+          </div>
+
+          <!-- 3-Stat Card -->
+          <div class="profile-stats-card">
+            <div class="stat-col">
+              <div class="stat-ico stat-green">👥</div>
+              <div><div class="stat-lbl">Contacts</div><strong id="statContactsCount">0</strong></div>
+            </div>
+            <div class="stat-col">
+              <div class="stat-ico stat-blue">💬</div>
+              <div><div class="stat-lbl">Chats</div><strong id="statChatsCount">0</strong></div>
+            </div>
+            <div class="stat-col">
+              <div class="stat-ico stat-purple">📹</div>
+              <div><div class="stat-lbl">Stories</div><strong id="statStoriesCount">0</strong></div>
+            </div>
+          </div>
+
+          <!-- BARTA ID CARD -->
+          <div class="barta-id-card">
+            <div class="id-card-top">
+              <div class="id-card-title-wrap">
+                <div class="id-shield-ico">🛡️</div>
+                <div>
+                  <div class="id-card-title">BARTA ID CARD</div>
+                  <div class="id-card-sub">Official Digital Identity</div>
+                </div>
+              </div>
+              <span class="id-online-pill">● ONLINE</span>
+            </div>
+
+            <div class="id-card-mid">
+              <div>
+                <div id="idCardName" class="id-card-name">Barta User</div>
+                <div class="id-card-code-row">
+                  <span id="idCardCode" class="id-card-code">ID: BT-000000</span>
+                  <button type="button" id="copyBartaIdBtn" class="btn-copy-id">❐ Copy</button>
+                </div>
+                <div id="idCardJoined" class="id-card-joined">Joined Barta</div>
+              </div>
+              <button type="button" id="idCardScanBox" class="id-scan-box" title="View QR Pass">
+                <span class="qr-mini-grid">⊞</span>
+                <span>SCAN</span>
+              </button>
+            </div>
+
+            <div class="id-card-actions">
+              <button type="button" id="viewQrPassBtn" class="btn-barta-pill-dark">⊞ View QR Pass</button>
+              <button type="button" id="sharePassBtn" class="btn-barta-pill-green">🔗 Share Pass</button>
+            </div>
+          </div>
+
+          <!-- Settings List Card -->
+          <div id="profileSettingsSection" class="settings-apk-card">
+            <div class="settings-search-wrap">
+              <input id="settingsSearchInput" type="search" placeholder="Search settings, privacy, storage..." class="search-input">
+            </div>
+
+            <button type="button" class="settings-link-row" id="accountSettingsBtn" data-setting-kw="account email phone username qr password google">
+              <div class="settings-row-left">
+                <div class="settings-ico">👤</div>
+                <div><strong>Account Settings</strong><div class="muted-text">Manage your profile details, handle &amp; contact info</div></div>
+              </div>
+              <span>›</span>
+            </button>
+
+            <div class="settings-row-apk" data-setting-kw="appearance theme dark light system accent color">
+              <div class="settings-row-left">
+                <div class="settings-ico">🌙</div>
+                <div>
+                  <strong>Appearance &amp; Theme</strong>
+                  <div class="muted-text">Customize app theme and color palette</div>
+                </div>
+              </div>
+              <input id="darkModeToggle" type="checkbox" class="switch-input">
+            </div>
+
+            <div class="theme-seg-row" data-setting-kw="appearance theme dark light system">
+              <button type="button" class="theme-seg active" data-theme="dark">Dark 🌙</button>
+              <button type="button" class="theme-seg" data-theme="light">Light ☀️</button>
+              <button type="button" class="theme-seg" data-theme="system">System 📱</button>
+            </div>
+
+            <div class="accent-seg-row" data-setting-kw="appearance accent theme mint velvet ocean sand">
+              <button type="button" class="accent-pill active" data-accent="mint">Default Mint</button>
+              <button type="button" class="accent-pill" data-accent="velvet">Dark Velvet</button>
+              <button type="button" class="accent-pill" data-accent="ocean">Ocean Wave</button>
+              <button type="button" class="accent-pill" data-accent="sand">Warm Sand</button>
+            </div>
+
+            <button type="button" class="settings-link-row" id="appLanguageBtn" data-setting-kw="language bangla english hindi arabic spanish french german urdu">
+              <div class="settings-row-left">
+                <div class="settings-ico">🌐</div>
+                <div><strong>App Language</strong><div class="muted-text" id="appLanguageLabel">English (US) • বাংলা / हिन्दी</div></div>
+              </div>
+              <span>›</span>
+            </button>
+
+            <button type="button" class="settings-link-row" id="chatPrefsBtn" data-setting-kw="chats preferences wallpaper font size enter key translation backup export clear">
+              <div class="settings-row-left">
+                <div class="settings-ico">💬</div>
+                <div><strong>Chats &amp; Preferences</strong><div class="muted-text">Wallpaper, font size, translation, backup &amp; export</div></div>
+              </div>
+              <span>›</span>
+            </button>
+
+            <div class="settings-row-apk" data-setting-kw="push notifications alerts sound vibration">
+              <div class="settings-row-left">
+                <div class="settings-ico">🔔</div>
+                <div>
+                  <strong>Push Notifications</strong>
+                  <div class="muted-text">Master toggle for message, group &amp; status alerts</div>
+                </div>
+              </div>
+              <input id="pushNotifToggle" type="checkbox" checked class="switch-input">
+            </div>
+
+            <button type="button" class="settings-link-row" id="notifPrefsBtn" data-setting-kw="notifications alerts sound vibration previews mentions reactions">
+              <div class="settings-row-left">
+                <div class="settings-ico">🔕</div>
+                <div><strong>Notification Preferences</strong><div class="muted-text">Control alerts, sounds, vibrations &amp; categories</div></div>
+              </div>
+              <span>›</span>
+            </button>
+
+            <button type="button" class="settings-link-row" id="privacyBtn" data-setting-kw="privacy last seen profile photo status blocked read receipts group invite">
+              <div class="settings-row-left">
+                <div class="settings-ico">🔒</div>
+                <div><strong>Privacy Settings</strong><div class="muted-text">Last seen, profile photo, status &amp; blocked contacts</div></div>
+              </div>
+              <span>›</span>
+            </button>
+
+            <button type="button" class="settings-link-row" id="setupBiometricBtn" data-setting-kw="biometric fingerprint face login unlock">
+              <div class="settings-row-left">
+                <div class="settings-ico">👆</div>
+                <div><strong>Biometric Login (Fingerprint / Face)</strong><div class="muted-text" id="bioStatusLabel">Not set up on this device</div></div>
+              </div>
+              <span>›</span>
+            </button>
+
+            <button type="button" class="settings-link-row" id="configurePinBtn" data-setting-kw="security encryption app lock pin 2fa two-step verification sessions">
+              <div class="settings-row-left">
+                <div class="settings-ico">🛡️</div>
+                <div><strong>Security &amp; Encryption</strong><div class="muted-text" id="pinStatusLabel">App Lock PIN: Disabled • 2FA &amp; Sessions</div></div>
+              </div>
+              <span>›</span>
+            </button>
+
+            <button type="button" class="settings-link-row" id="storageDataBtn" data-setting-kw="storage data cache auto download wifi cellular network">
+              <div class="settings-row-left">
+                <div class="settings-ico">🗄️</div>
+                <div><strong>Storage &amp; Data</strong><div class="muted-text">App storage breakdown, cache &amp; auto-download</div></div>
+              </div>
+              <span>›</span>
+            </button>
+
+            <button type="button" class="settings-link-row" id="helpSupportBtn" data-setting-kw="help support faq contact privacy policy terms legal">
+              <div class="settings-row-left">
+                <div class="settings-ico">❓</div>
+                <div><strong>Help &amp; Support</strong><div class="muted-text">Help center, FAQ, privacy policy &amp; contact us</div></div>
+              </div>
+              <span>›</span>
+            </button>
+
+            <a href="/downloads/Barta-Chat.apk" download="Barta-Chat.apk" class="settings-link-row" style="text-decoration:none; color:inherit;" data-setting-kw="download apk android app install">
+              <div class="settings-row-left">
+                <div class="settings-ico">📱</div>
+                <div><strong>Download Barta Android App (APK)</strong><div class="muted-text">v2.5.0 Direct Download • Tap to install</div></div>
+              </div>
+              <span>⬇</span>
+            </a>
+
+            <button type="button" class="settings-link-row" id="aboutBartaBtn" data-setting-kw="about barta version 2.5.0 licenses engine">
+              <div class="settings-row-left">
+                <div class="settings-ico">ℹ️</div>
+                <div><strong>About Barta</strong><div class="muted-text">v2.5.0 Premium • End-to-End Encrypted</div></div>
+              </div>
+              <span>›</span>
+            </button>
+          </div>
+
+          <button id="logoutBtn" type="button" class="btn-logout-apk">↪ Log Out</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Right Pane: Active Chat Room -->
+    <main id="chatRoomPane" class="chat-room-pane">
+      <div id="emptyRoomState" class="empty-room-state">
+        <img src="assets/barta_logo_circle.svg" alt="Barta" class="empty-room-logo">
+        <h3>Barta (Chat) Web</h3>
+        <p>Select a conversation or start a new chat. Everything syncs in real time with your Android Barta APK.</p>
+      </div>
+
+      <div id="activeRoom" class="active-room hidden">
+        <header class="room-header">
+          <div class="room-header-left">
+            <button id="backToListBtn" class="icon-btn mobile-only" type="button" title="Back">←</button>
+            <div id="roomAvatarWrap" class="avatar-circle">B</div>
+            <div class="room-title-meta" id="roomHeaderInfoTrigger">
+              <h3 id="roomTitle">Chat</h3>
+              <span id="roomSubtitle" class="room-subtitle">Online</span>
+            </div>
+          </div>
+          <div class="room-header-actions">
+            <button id="roomTranslateBtn" class="icon-btn" type="button" title="Chat Translation">🌐</button>
+            <button id="roomPinBtn" class="icon-btn" type="button" title="Pin / Unpin">📌</button>
+            <button id="roomMuteBtn" class="icon-btn" type="button" title="Mute / Unmute">🔔</button>
+            <button id="roomExportBtn" class="icon-btn" type="button" title="Export Chat">⬇</button>
+            <button id="roomInfoBtn" class="icon-btn" type="button" title="Info / Group">ℹ️</button>
+          </div>
+        </header>
+
+        <div id="messagesList" class="messages-list"></div>
+
+        <div id="replyBar" class="reply-bar hidden">
+          <div class="reply-bar-text">
+            <strong>Replying to</strong>
+            <span id="replyPreviewText"></span>
+          </div>
+          <button id="cancelReplyBtn" type="button" class="icon-btn">&times;</button>
+        </div>
+
+        <div id="recordingBar" class="recording-bar hidden">
+          <span class="rec-dot"></span>
+          <span id="recordingTimer">Recording voice note... 0:00</span>
+          <button id="stopSendVoiceBtn" type="button" class="btn-primary-sm">Send Voice</button>
+          <button id="cancelVoiceBtn" type="button" class="btn-secondary-sm">Cancel</button>
+        </div>
+
+        <footer class="room-composer">
+          <label for="mediaUploadInput" class="icon-btn" title="Attach Photo, Video, Audio, or File">📎</label>
+          <input id="mediaUploadInput" type="file" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip" class="hidden">
+          <button id="recordVoiceBtn" class="icon-btn" type="button" title="Record Voice Note">🎤</button>
+          <button id="voiceToTextBtn" class="icon-btn" type="button" title="Speech to Text (English / বাংলা / हिन्दी)">🗣️</button>
+          <select id="voiceLangSelect" class="voice-lang-select" title="Speech Recognition Language">
+            <option value="bn-BD">বাং</option>
+            <option value="hi-IN">हिन्दी</option>
+            <option value="en-US">EN</option>
+          </select>
+          <form id="messageForm" class="composer-form">
+            <input id="messageInput" type="text" placeholder="Type or speak a message..." autocomplete="off">
+            <button type="submit" class="btn-send-circle" title="Send">➤</button>
+          </form>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODALS -->
+
+  <!-- Edit Profile Modal -->
+  <div id="editProfileModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Edit Profile</h3>
+        <button class="modal-close" data-close-modal="editProfileModal" type="button">&times;</button>
+      </div>
+      <form id="profileForm" class="modal-form">
+        <div class="form-field">
+          <label for="profDisplayName">Display Name</label>
+          <input id="profDisplayName" type="text" required>
+        </div>
+        <div class="form-field">
+          <label for="profUsername">Username</label>
+          <input id="profUsername" type="text">
+        </div>
+        <div class="form-field">
+          <label for="profPhone">Phone Number</label>
+          <input id="profPhone" type="tel">
+        </div>
+        <div class="form-field">
+          <label for="profBio">About / Status Message</label>
+          <input id="profBio" type="text" placeholder="Hey there! I am using Barta Chat.">
+        </div>
+        <button type="submit" class="btn-barta-green full-width">Save Profile</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- New Direct Chat Modal -->
+  <div id="newChatModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Start New Chat</h3>
+        <button class="modal-close" data-close-modal="newChatModal" type="button">&times;</button>
+      </div>
+      <input id="newChatSearch" type="search" placeholder="Search Barta users by name, @username, email or phone..." class="search-input" style="margin-bottom:10px;">
+      <div id="newChatUserList" class="modal-user-list"></div>
+    </div>
+  </div>
+
+  <!-- Create Group Modal -->
+  <div id="createGroupModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Create Group Chat</h3>
+        <button class="modal-close" data-close-modal="createGroupModal" type="button">&times;</button>
+      </div>
+      <form id="createGroupForm" class="modal-form">
+        <div class="form-field">
+          <label for="groupNameInput">Group Name *</label>
+          <input id="groupNameInput" type="text" required placeholder="e.g. Barta Dev Team">
+        </div>
+        <div class="form-field">
+          <label for="groupDescInput">Description</label>
+          <input id="groupDescInput" type="text" placeholder="What is this group about?">
+        </div>
+        <div class="form-field">
+          <label>Select Members</label>
+          <div id="groupMembersPicker" class="modal-user-list" style="max-height:220px;"></div>
+        </div>
+        <button type="submit" class="btn-barta-green full-width">Create Group</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Group / Contact / QR Info Modal -->
+  <div id="roomInfoModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="infoModalTitle">Info</h3>
+        <button class="modal-close" data-close-modal="roomInfoModal" type="button">&times;</button>
+      </div>
+      <div id="infoModalBody" class="info-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Create Text Story Modal -->
+  <div id="textStoryModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Create Text Story</h3>
+        <button class="modal-close" data-close-modal="textStoryModal" type="button">&times;</button>
+      </div>
+      <form id="textStoryForm" class="modal-form">
+        <div id="storyColorPreview" class="story-preview-box" style="background:#0D7377;">
+          <textarea id="textStoryInput" rows="4" maxlength="320" placeholder="Write a status update..." required></textarea>
+        </div>
+        <div class="story-colors-row">
+          <button type="button" class="color-dot active" data-color="#0D7377" style="background:#0D7377;"></button>
+          <button type="button" class="color-dot" data-color="#14A085" style="background:#14A085;"></button>
+          <button type="button" class="color-dot" data-color="#006A4E" style="background:#006A4E;"></button>
+          <button type="button" class="color-dot" data-color="#2563EB" style="background:#2563EB;"></button>
+          <button type="button" class="color-dot" data-color="#7C3AED" style="background:#7C3AED;"></button>
+          <button type="button" class="color-dot" data-color="#DB2777" style="background:#DB2777;"></button>
+          <button type="button" class="color-dot" data-color="#1E293B" style="background:#1E293B;"></button>
+        </div>
+        <div class="form-field">
+          <label for="storyPrivacySelect">Story Privacy</label>
+          <select id="storyPrivacySelect" class="dash-select">
+            <option value="ALL_CONTACTS">Everyone / All Contacts</option>
+            <option value="MY_CONTACTS">My Contacts</option>
+          </select>
+        </div>
+        <button type="submit" class="btn-barta-green full-width">Share Story (24h)</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Upload Media Story Input + Caption Modal -->
+  <input id="storyMediaInput" type="file" accept="image/*,video/*" class="hidden">
+  <div id="mediaStoryModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Share Media Story</h3>
+        <button class="modal-close" data-close-modal="mediaStoryModal" type="button">&times;</button>
+      </div>
+      <div id="mediaStoryPreviewWrap" class="media-story-preview"></div>
+      <form id="mediaStoryForm" class="modal-form">
+        <input id="mediaStoryCaption" type="text" placeholder="Add a caption (optional)..." class="search-input">
+        <button type="submit" class="btn-barta-green full-width">Post Story (24h)</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Fullscreen Story Viewer -->
+  <div id="storyViewerModal" class="story-viewer hidden">
+    <div id="storyProgressBars" class="story-progress-bars"></div>
+    <div class="story-viewer-header">
+      <div class="story-viewer-user">
+        <div id="svAvatar" class="avatar-circle small">U</div>
+        <div>
+          <strong id="svUserName">User</strong>
+          <span id="svTime" class="sv-time">Just now</span>
+        </div>
+      </div>
+      <div class="story-viewer-actions">
+        <button id="svDeleteBtn" class="icon-btn-dark hidden" type="button" title="Delete Story">🗑️</button>
+        <button id="svCloseBtn" class="icon-btn-dark" type="button">&times;</button>
+      </div>
+    </div>
+    <div id="svBody" class="story-viewer-body">
+      <div class="sv-tap-left" id="svPrevTap"></div>
+      <div class="sv-tap-right" id="svNextTap"></div>
+      <div id="svContent" class="sv-content"></div>
+      <div id="svCaption" class="sv-caption hidden"></div>
+    </div>
+    <div class="story-viewer-footer">
+      <div id="svViewerCountBtn" class="sv-viewers-pill hidden">👁️ <span id="svViewerCount">0</span> viewers</div>
+      <div id="svReactionRow" class="sv-reactions">
+        <button type="button" class="sv-react-btn" data-emoji="❤️">❤️</button>
+        <button type="button" class="sv-react-btn" data-emoji="🔥">🔥</button>
+        <button type="button" class="sv-react-btn" data-emoji="😂">😂</button>
+        <button type="button" class="sv-react-btn" data-emoji="😮">😮</button>
+        <button type="button" class="sv-react-btn" data-emoji="👏">👏</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reaction Picker Floating Bar -->
+  <div id="reactionPicker" class="reaction-picker hidden">
+    <button type="button" data-emoji="❤️">❤️</button>
+    <button type="button" data-emoji="👍">👍</button>
+    <button type="button" data-emoji="😂">😂</button>
+    <button type="button" data-emoji="😮">😮</button>
+    <button type="button" data-emoji="😢">😢</button>
+    <button type="button" data-emoji="🙏">🙏</button>
+  </div>
+
+  <!-- Universal Feature Detail Modal (Settings, Contact Info, AI Summary, Translation, PIN Lock) -->
+  <div id="featureDetailModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width: 520px; width: 94%;">
+      <div class="modal-head">
+        <h3 id="featureModalTitle">Details</h3>
+        <button id="featureModalCloseBtn" type="button" class="icon-btn">&times;</button>
+      </div>
+      <div id="featureModalBody" class="feature-modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

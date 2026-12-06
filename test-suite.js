@@ -36,8 +36,8 @@ async function run() {
   let failed = 0;
 
   const t1 = await request('GET', '/');
-  if (t1.status === 200 && t1.raw.includes('Barta (Chat)')) {
-    console.log('✅ PASS: GET / serves Barta Web index.html');
+  if (t1.status === 200 && t1.raw.includes('বার্তা') && t1.raw.includes('/downloads/Barta-Chat.apk') && t1.raw.includes('href="/app"')) {
+    console.log('✅ PASS: GET / serves 3D flagship homepage with APK download & /app link');
     passed++;
   } else {
     console.error('❌ FAIL: GET /', t1.status);
@@ -53,11 +53,12 @@ async function run() {
     failed++;
   }
 
-  if (!t1.raw.includes('Barta AI') && !t1.raw.includes('openAiModalBtn')) {
-    console.log('✅ PASS: Barta AI removed from index.html');
+  const t3 = await request('GET', '/app');
+  if (t3.status === 200 && t3.raw.includes('Barta (Chat)') && !t3.raw.includes('Barta AI') && !t3.raw.includes('openAiModalBtn')) {
+    console.log('✅ PASS: GET /app serves Barta Web app without Barta AI');
     passed++;
   } else {
-    console.error('❌ FAIL: Barta AI still present in index.html');
+    console.error('❌ FAIL: GET /app', t3.status);
     failed++;
   }
 
