@@ -1,45 +1,45 @@
 :root {
-  --barta-primary: #0D7377;
+  --barta-primary: #0b7a5a;
   --barta-primary-dark: #095353;
-  --barta-emerald: #16DF84;
-  --barta-green-btn: #16DF84;
-  --barta-mint-soft: #E3F9EF;
+  --barta-emerald: #20c997;
+  --barta-green-btn: #20c997;
+  --barta-mint-soft: #d9f2ea;
 
-  --bg-app: #f0f5f3;
-  --bg-panel: #ffffff;
-  --bg-card: #f8fbfa;
-  --bg-chat-canvas: #ebe6df;
-  --bg-subtle: #eff5f2;
-  --bg-hover: #f3f9f6;
-  --border: #d8e6df;
-  --text-main: #0f172a;
-  --text-muted: #64748b;
+  --bg-app: #eef6f3;
+  --bg-panel: #eef6f3;
+  --bg-card: #ffffff;
+  --bg-chat-canvas: #e6f0ec;
+  --bg-subtle: #e0efe9;
+  --bg-hover: #f3faf7;
+  --border: #cfe3dc;
+  --text-main: #10201d;
+  --text-muted: #58706a;
 
-  --bubble-me: #14D980;
-  --bubble-me-text: #ffffff;
+  --bubble-me: #20c997;
+  --bubble-me-text: #04231b;
   --bubble-peer: #ffffff;
-  --bubble-peer-text: #111b21;
+  --bubble-peer-text: #10201d;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
   --shadow-md: 0 8px 24px rgba(10, 60, 56, 0.14);
-  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Bengali', Roboto, system-ui, sans-serif;
 }
 
 body.dark {
-  --bg-app: #071411;
-  --bg-panel: #081713;
-  --bg-card: #0E241E;
-  --bg-chat-canvas: #071411;
-  --bg-subtle: #112A23;
-  --bg-hover: #15352C;
-  --border: #1A3C33;
-  --text-main: #F8FAFC;
-  --text-muted: #94A3B8;
-  --bubble-me: #15DC83;
-  --bubble-me-text: #FFFFFF;
-  --bubble-peer: #112922;
-  --bubble-peer-text: #F1F5F9;
-  --barta-mint-soft: #134639;
+  --bg-app: #0c1f1c;
+  --bg-panel: #0c1f1c;
+  --bg-card: #162b29;
+  --bg-chat-canvas: #0c1f1c;
+  --bg-subtle: #10312c;
+  --bg-hover: #1b3835;
+  --border: #1e3b37;
+  --text-main: #ffffff;
+  --text-muted: #9db3ae;
+  --bubble-me: #20c997;
+  --bubble-me-text: #04231b;
+  --bubble-peer: #1c3a36;
+  --bubble-peer-text: #ffffff;
+  --barta-mint-soft: #1b4b40;
 }
 
 * {
@@ -488,27 +488,27 @@ html, body {
   font-family: inherit;
 }
 .nav-pill-bg {
-  width: 46px;
-  height: 28px;
-  border-radius: 999px;
+  width: 58px;
+  height: 31px;
+  border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: background 0.16s ease, color 0.16s ease;
 }
-.nav-svg { width: 20px; height: 20px; }
+.nav-svg { width: 21px; height: 21px; }
 .nav-btn.active .nav-pill-bg {
   background: var(--barta-mint-soft);
   color: var(--barta-emerald);
 }
 .nav-btn.active { color: var(--barta-emerald); }
-.nav-lbl { font-size: 10.5px; font-weight: 700; line-height: 1.1; }
+.nav-lbl { font-size: 11px; font-weight: 700; line-height: 1.1; }
 .nav-badge {
   position: absolute;
   top: 0;
   right: 4px;
   background: var(--barta-green-btn);
-  color: #052216;
+  color: #05231c;
   font-size: 10px;
   font-weight: 800;
   padding: 1px 5px;
@@ -551,7 +551,7 @@ html, body {
 
 /* Header Bar (Screenshots 1, 3, 6, 7) */
 .barta-engine-header {
-  padding: 10px 14px;
+  padding: 12px 14px 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -560,7 +560,37 @@ html, body {
   flex-shrink: 0;
 }
 .pane-title-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.header-logo { width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; }
+.header-logo { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; }
+.apk-conic-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: conic-gradient(#20c997, #0b7a5a, #20c997);
+  display: grid;
+  place-items: center;
+  flex: none;
+  position: relative;
+}
+.apk-conic-logo i {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  display: grid;
+  place-items: center;
+  color: #20c997;
+}
+.apk-conic-logo::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e53935;
+  border: 1.5px solid #ffffff;
+}
 .barta-engine-header h2 {
   font-size: 16.5px;
   font-weight: 800;
@@ -615,11 +645,11 @@ html, body {
   color: #062219;
 }
 
-/* Chats & Status Hero Sub-banner Card (Screenshots 1 & 3) */
+/* Chats, Groups & Status Hero Sub-banner Card */
 .hero-status-card {
-  margin: 4px 14px 10px;
-  padding: 11px 14px;
-  border-radius: 18px;
+  margin: 4px 14px 12px;
+  padding: 13px 14px;
+  border-radius: 22px;
   background: var(--bg-card);
   border: 1px solid var(--border);
   display: flex;
@@ -629,41 +659,42 @@ html, body {
   flex-shrink: 0;
 }
 .hero-status-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
-.hero-card-logo { width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; }
+.hero-card-logo { width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; }
 .hero-card-title-row { display: flex; align-items: center; gap: 7px; }
-.hero-card-title { font-size: 15.5px; font-weight: 800; color: var(--text-main); }
+.hero-card-title { font-size: 16.5px; font-weight: 800; color: var(--text-main); }
 .hero-card-sub {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .badge-24h {
-  background: var(--barta-mint-soft);
+  background: #124a3d;
   color: var(--barta-emerald);
-  font-size: 10.5px;
-  font-weight: 800;
-  padding: 2px 8px;
-  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 6px;
 }
 .hero-theme-circle {
   width: 44px;
   height: 44px;
   border-radius: 50%;
   border: 1px solid var(--border);
-  background: var(--bg-subtle);
-  font-size: 18px;
+  background: #3a4a48;
+  font-size: 19px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
+body:not(.dark) .hero-theme-circle { background: var(--bg-subtle); }
 
 /* Search + Filter Tune Row */
 .apk-search-row {
-  padding: 0 14px 10px;
+  padding: 0 14px 12px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -673,12 +704,12 @@ html, body {
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 0 14px;
-  height: 44px;
+  border-radius: 28px;
+  padding: 0 16px;
+  height: 48px;
   color: var(--text-muted);
 }
 .apk-search-pill input {
@@ -687,16 +718,16 @@ html, body {
   border: none;
   outline: none;
   color: var(--text-main);
-  font-size: 13.5px;
+  font-size: 14px;
   font-family: inherit;
   min-width: 0;
 }
 .tune-circle-btn {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   border: 1px solid var(--border);
-  background: var(--barta-mint-soft);
+  background: var(--bg-card);
   color: var(--barta-emerald);
   display: inline-flex;
   align-items: center;
@@ -722,7 +753,7 @@ html, body {
 .filter-pills, .apk-filter-pills {
   display: flex;
   gap: 8px;
-  padding: 2px 14px 10px;
+  padding: 2px 14px 12px;
   overflow-x: auto;
   scrollbar-width: none;
   flex-shrink: 0;
@@ -730,10 +761,11 @@ html, body {
 .filter-pills::-webkit-scrollbar, .apk-filter-pills::-webkit-scrollbar { display: none; }
 .pill {
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 7px 14px;
-  font-size: 12.5px;
-  font-weight: 700;
+  border-radius: 10px;
+  height: 33px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
   font-family: inherit;
   background: var(--bg-card);
   color: var(--text-muted);
@@ -741,12 +773,19 @@ html, body {
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 7px;
 }
 .pill.active {
   background: var(--barta-emerald);
   border-color: var(--barta-emerald);
-  color: #ffffff;
+  color: #05231c;
+  font-weight: 700;
+}
+#statusFilterPills .pill {
+  height: 42px;
+  border-radius: 21px;
+  padding: 0 18px;
+  font-size: 14px;
 }
 
 /* Active Now Horizontal Strip (Screenshot 1) */
@@ -760,8 +799,8 @@ html, body {
   align-items: center;
   margin-bottom: 8px;
 }
-.active-now-title { font-size: 12.5px; font-weight: 800; color: var(--barta-emerald); }
-.active-now-count { font-size: 11.5px; color: var(--text-muted); font-weight: 600; }
+.active-now-title { font-size: 13.5px; font-weight: 800; color: var(--barta-emerald); }
+.active-now-count { font-size: 12px; color: var(--text-muted); font-weight: 600; }
 .active-now-strip {
   display: flex;
   gap: 16px;
@@ -780,11 +819,11 @@ html, body {
   cursor: pointer;
 }
 .active-peer-ring {
-  width: 58px;
-  height: 58px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
-  border: 2.5px solid var(--barta-emerald);
-  background: var(--bg-panel);
+  border: 2px solid #00e676;
+  background: transparent;
   position: relative;
   display: flex;
   align-items: center;
@@ -796,14 +835,15 @@ html, body {
 }
 .active-peer-ring img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .active-peer-ring .online-dot {
-  width: 13px;
-  height: 13px;
-  bottom: 0;
-  right: 0;
-  border: 2.5px solid var(--bg-app);
+  width: 12px;
+  height: 12px;
+  bottom: -2px;
+  right: -2px;
+  background: #00c853;
+  border: 2px solid var(--bg-app);
 }
 .active-peer-name {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--text-main);
   max-width: 68px;
@@ -817,8 +857,8 @@ html, body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 2px 16px 6px;
-  font-size: 13px;
+  padding: 4px 16px 8px;
+  font-size: 14px;
   color: var(--text-main);
   flex-shrink: 0;
 }
@@ -835,19 +875,19 @@ html, body {
 }
 
 .list-scroll { flex: 1; overflow-y: auto; padding: 6px 14px; }
-.apk-cards-scroll { padding: 4px 14px 86px; }
+.apk-cards-scroll { padding: 4px 14px 92px; }
 .empty-state { text-align: center; padding: 36px 20px; color: var(--text-muted); font-size: 13px; }
 
 /* Chat & Group Cards (Screenshot 1) */
 .chat-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   padding: 13px 14px;
-  margin-bottom: 10px;
+  margin-bottom: 11px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: 24px;
   cursor: pointer;
   transition: background 0.14s ease, border-color 0.14s ease;
 }
@@ -858,13 +898,13 @@ html, body {
 }
 
 .avatar-circle {
-  width: 48px;
-  height: 48px;
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #19D385, #0D9668);
+  background: #1fb386;
   color: #ffffff;
-  font-weight: 800;
-  font-size: 18px;
+  font-weight: 700;
+  font-size: 21px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -877,39 +917,39 @@ html, body {
 .avatar-circle img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .online-dot {
   position: absolute;
-  bottom: 0;
-  right: 0;
+  bottom: -1px;
+  right: -1px;
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #18E082;
+  background: #00c853;
   border: 2px solid var(--bg-card);
 }
 .chat-row-body { flex: 1; min-width: 0; }
-.chat-row-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.chat-row-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
 .chat-row-name {
-  font-size: 14.5px;
-  font-weight: 800;
+  font-size: 15.5px;
+  font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--text-main);
 }
-.chat-row-time { font-size: 11px; color: var(--text-muted); flex-shrink: 0; }
-.chat-row-bottom { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 4px; }
+.chat-row-time { font-size: 11.5px; color: var(--text-muted); flex-shrink: 0; }
+.chat-row-bottom { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 3px; }
 .chat-row-preview {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 .unread-pill {
   background: var(--barta-green-btn);
-  color: #052618;
+  color: #05231c;
   font-size: 10.5px;
   font-weight: 800;
   padding: 2px 7px;
@@ -921,7 +961,7 @@ html, body {
   background: transparent;
   color: var(--text-muted);
   font-size: 18px;
-  padding: 2px 6px;
+  padding: 4px 6px;
   border-radius: 8px;
   cursor: pointer;
 }
@@ -931,21 +971,22 @@ html, body {
 .apk-fab-pill {
   position: absolute;
   right: 16px;
-  bottom: 16px;
+  bottom: 18px;
   z-index: 15;
   background: var(--barta-emerald);
-  color: #ffffff;
+  color: #05231c;
   border: none;
-  border-radius: 16px;
-  padding: 13px 20px;
-  font-size: 14px;
-  font-weight: 800;
+  border-radius: 24px;
+  height: 52px;
+  padding: 0 22px;
+  font-size: 15px;
+  font-weight: 700;
   font-family: inherit;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(22, 223, 132, 0.35);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 .apk-fab-pill:hover { filter: brightness(1.06); }
 .apk-fab-circle {
@@ -953,11 +994,11 @@ html, body {
   right: 22px;
   bottom: 18px;
   z-index: 15;
-  width: 50px;
-  height: 50px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   background: var(--barta-emerald);
-  color: #ffffff;
+  color: #05231c;
   border: none;
   font-size: 19px;
   font-weight: 800;
@@ -965,7 +1006,7 @@ html, body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 8px 22px rgba(22, 223, 132, 0.35);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
 /* ================= STATUS PAGE (Exact Match to Screenshot 3) ================= */
@@ -1030,6 +1071,9 @@ html, body {
   background: transparent;
   color: var(--barta-emerald);
   font-size: 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
 }
 .status-empty-state {
@@ -1038,30 +1082,32 @@ html, body {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 58px 24px 30px;
+  padding: 54px 24px 30px;
 }
 .status-eye-circle {
-  width: 64px;
-  height: 64px;
+  width: 92px;
+  height: 92px;
   border-radius: 50%;
-  background: var(--bg-card);
+  background: #0f2e29;
   border: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 26px;
   color: var(--barta-emerald);
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
-.status-empty-state strong { font-size: 15px; color: var(--text-main); margin-bottom: 5px; }
-.status-empty-state span { font-size: 12px; color: var(--text-muted); }
+body:not(.dark) .status-eye-circle {
+  background: var(--barta-mint-soft);
+}
+.status-empty-state strong { font-size: 16px; font-weight: 800; color: var(--text-main); margin-bottom: 6px; }
+.status-empty-state span { font-size: 13px; color: var(--text-muted); }
 
 .story-ring {
   width: 50px;
   height: 50px;
   border-radius: 50%;
   padding: 2.5px;
-  background: linear-gradient(135deg, #16DF84, #0D7377);
+  background: linear-gradient(135deg, #20c997, #0d7377);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1091,16 +1137,16 @@ html, body {
   overflow: hidden;
 }
 .contacts-scroll-area {
-  padding: 2px 30px 84px 14px;
+  padding: 2px 42px 88px 14px;
 }
 .contacts-alpha-header {
   background: var(--bg-subtle);
   color: var(--barta-emerald);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
   padding: 5px 12px;
-  border-radius: 8px;
-  margin: 8px 0;
+  border-radius: 10px;
+  margin: 10px 0 8px;
 }
 .contact-apk-card {
   display: flex;
@@ -1112,6 +1158,12 @@ html, body {
   border: 1px solid var(--border);
   border-radius: 18px;
   cursor: pointer;
+}
+.contact-apk-card.on-barta-row {
+  background: transparent;
+  border-color: transparent;
+  padding: 9px 6px;
+  margin-bottom: 4px;
 }
 .contact-apk-card:hover { background: var(--bg-hover); }
 .contact-apk-info { flex: 1; min-width: 0; }
@@ -1125,13 +1177,16 @@ html, body {
   text-overflow: ellipsis;
 }
 .on-barta-badge {
-  background: var(--barta-mint-soft);
+  background: #124a3d;
   color: var(--barta-emerald);
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 800;
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
   flex-shrink: 0;
+}
+body:not(.dark) .on-barta-badge {
+  background: var(--barta-mint-soft);
 }
 .contact-apk-sub {
   font-size: 12px;
@@ -1143,41 +1198,51 @@ html, body {
 .contact-apk-sub.is-barta { color: var(--barta-emerald); font-weight: 600; }
 .contact-apk-sub.is-phone { color: var(--text-muted); }
 .contact-invite-pill {
-  background: var(--barta-mint-soft);
+  background: #124a3d;
   color: var(--barta-emerald);
-  border: 1px solid var(--border);
+  border: none;
   border-radius: 999px;
-  padding: 6px 12px;
+  padding: 8px 13px;
   font-size: 12px;
   font-weight: 700;
   font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   cursor: pointer;
   flex-shrink: 0;
+}
+body:not(.dark) .contact-invite-pill {
+  background: var(--barta-mint-soft);
+  border: 1px solid var(--border);
 }
 .contact-chat-circle {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: var(--barta-mint-soft);
+  background: transparent;
   color: var(--barta-emerald);
-  border: 1px solid var(--border);
+  border: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
   cursor: pointer;
   flex-shrink: 0;
 }
 .contacts-alpha-rail {
   position: absolute;
-  right: 4px;
-  top: 6px;
-  bottom: 72px;
+  right: 8px;
+  top: 8px;
+  bottom: 84px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  width: 20px;
+  width: 28px;
+  padding: 6px 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
   z-index: 6;
 }
 .alpha-jump-btn {
@@ -1284,17 +1349,25 @@ html, body {
 /* ================= PROFILE & BARTA ID CARD (Screenshots 7 & 8) ================= */
 .profile-apk-scroll { padding: 8px 14px 86px; display: flex; flex-direction: column; gap: 12px; }
 .profile-apk-top {
-  padding: 6px 4px 4px;
+  padding: 0 4px 4px;
   text-align: center;
   position: relative;
+}
+.profile-apk-curve {
+  margin: -8px -18px 0;
+  background: linear-gradient(180deg, #0a1614 0%, var(--bg-app) 100%);
+  border-radius: 0 0 34px 34px;
+  padding: 16px 18px 66px;
+}
+body:not(.dark) .profile-apk-curve {
+  background: linear-gradient(180deg, #dcf3ea 0%, var(--bg-app) 100%);
 }
 .profile-top-actions {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
 }
-.profile-top-title { font-size: 17px; font-weight: 800; color: var(--text-main); }
+.profile-top-title { font-size: 18px; font-weight: 800; color: var(--text-main); }
 .circle-soft-btn {
   width: 38px;
   height: 38px;
@@ -1308,33 +1381,36 @@ html, body {
   align-items: center;
   justify-content: center;
 }
+body:not(.dark) .circle-soft-btn {
+  background: #ffffff;
+}
 .circle-soft-btn.edit { color: #60a5fa; }
 .profile-avatar-ring-wrap {
   position: relative;
-  width: 108px;
-  height: 108px;
-  margin: 0 auto 12px;
+  width: 120px;
+  height: 120px;
+  margin: -58px auto 12px;
 }
 .profile-apk-avatar, .profile-apk-initial {
-  width: 108px;
-  height: 108px;
+  width: 120px;
+  height: 120px;
   border-radius: 50%;
-  border: 3px solid var(--barta-emerald);
-  background: #0D201B;
+  border: 4px solid #00e676;
+  background: #0d2540;
   color: var(--barta-emerald);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 700;
   object-fit: cover;
 }
-.profile-apk-initial span { font-size: 12px; font-weight: 700; color: var(--text-main); margin-top: 3px; }
+.profile-apk-initial span { font-size: 12px; font-weight: 700; color: #ffffff; margin-top: 4px; }
 .change-photo-pill {
   position: absolute;
-  right: -76px;
-  top: 4px;
+  right: -74px;
+  top: 8px;
   background: var(--bg-app);
   border: 1.5px solid var(--barta-emerald);
   color: var(--text-main);
@@ -1342,9 +1418,12 @@ html, body {
   font-weight: 700;
   padding: 5px 10px;
   border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   cursor: pointer;
 }
-.profile-apk-name { font-size: 18px; font-weight: 800; letter-spacing: 0.2px; }
+.profile-apk-name { font-size: 19px; font-weight: 800; letter-spacing: 0.2px; }
 .profile-apk-online {
   display: inline-flex;
   align-items: center;
@@ -1354,31 +1433,44 @@ html, body {
   color: var(--barta-emerald);
   margin: 4px 0;
 }
-.dot-green { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+.dot-green { width: 8px; height: 8px; border-radius: 50%; background: #00e676; }
 .profile-apk-bio { font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px; }
 .profile-cta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 .btn-barta-pill-green {
   background: var(--barta-emerald);
-  color: #ffffff;
+  color: #05231c;
   border: none;
   border-radius: 999px;
-  padding: 10px 14px;
+  padding: 11px 14px;
   font-size: 13px;
   font-weight: 800;
   font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   cursor: pointer;
 }
 .btn-barta-pill-dark {
-  background: #1B273A;
-  color: #60A5FA;
-  border: 1px solid #2A3A52;
+  background: #18233a;
+  color: #20c997;
+  border: 1px solid #243659;
   border-radius: 999px;
-  padding: 10px 14px;
+  padding: 11px 14px;
   font-size: 13px;
   font-weight: 700;
   font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   cursor: pointer;
+}
+body:not(.dark) .btn-barta-pill-dark {
+  background: #e6f2ef;
+  color: #0b6d53;
+  border-color: #c5dfd6;
 }
 
 .profile-stats-card {
@@ -1395,28 +1487,29 @@ html, body {
   width: 36px; height: 36px; border-radius: 11px;
   display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0;
 }
-.stat-green { background: rgba(22, 223, 132, 0.18); }
-.stat-blue { background: rgba(59, 130, 246, 0.2); }
-.stat-purple { background: rgba(139, 92, 246, 0.2); }
+.stat-green { background: rgba(32, 201, 151, 0.16); color: var(--barta-emerald); }
+.stat-blue { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+.stat-purple { background: rgba(139, 92, 246, 0.2); color: #a78bfa; }
 .stat-lbl { font-size: 11px; color: var(--text-muted); }
 
 .barta-id-card {
-  background: linear-gradient(145deg, #0D2922, #12362C);
-  border: 1px solid #1E5445;
-  border-radius: 18px;
+  background: linear-gradient(145deg, #0d2922, #12362c);
+  border: 1px solid #1e5445;
+  border-radius: 20px;
   padding: 15px;
   color: #ffffff;
 }
 .id-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .id-card-title-wrap { display: flex; align-items: center; gap: 8px; }
 .id-shield-ico {
-  width: 34px; height: 34px; border-radius: 9px; background: rgba(22, 223, 132, 0.2);
+  width: 34px; height: 34px; border-radius: 9px; background: rgba(32, 201, 151, 0.2);
+  color: var(--barta-emerald);
   display: flex; align-items: center; justify-content: center;
 }
 .id-card-title { font-size: 12px; font-weight: 800; letter-spacing: 0.4px; }
 .id-card-sub { font-size: 10px; color: #94a3b8; }
 .id-online-pill {
-  background: rgba(22, 223, 132, 0.18);
+  background: rgba(32, 201, 151, 0.18);
   color: var(--barta-emerald);
   font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
 }
@@ -1427,12 +1520,12 @@ html, body {
 .btn-copy-id { background: rgba(255,255,255,0.12); color: #fff; border: none; border-radius: 6px; padding: 2px 7px; font-size: 10.5px; cursor: pointer; }
 .id-card-joined { font-size: 11px; color: #94a3b8; margin-top: 4px; }
 .id-scan-box {
-  width: 64px; height: 64px; border-radius: 12px; background: rgba(22, 223, 132, 0.12);
-  border: 1px solid #1E5445; color: var(--barta-emerald);
+  width: 64px; height: 64px; border-radius: 12px; background: rgba(32, 201, 151, 0.12);
+  border: 1px solid #1e5445; color: var(--barta-emerald);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  font-size: 9.5px; font-weight: 800; cursor: pointer;
+  font-size: 9.5px; font-weight: 800; gap: 3px; cursor: pointer;
 }
-.qr-mini-grid { font-size: 22px; line-height: 1; }
+.qr-mini-grid { font-size: 22px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
 .id-card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 /* Availability Status Dot Pills (Screenshot 8) */
@@ -1483,7 +1576,7 @@ html, body {
   border: 1px solid var(--border); background: var(--bg-subtle); color: var(--text-muted);
   border-radius: 12px; padding: 8px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer;
 }
-.theme-seg.active { background: var(--barta-emerald); color: #052618; border-color: var(--barta-emerald); }
+.theme-seg.active { background: var(--barta-emerald); color: #05231c; border-color: var(--barta-emerald); }
 
 /* Pill Switch matching Screenshot 8 */
 .switch-input {
@@ -1516,15 +1609,23 @@ html, body {
 
 .btn-logout-apk {
   background: var(--bg-card);
-  border: 1.5px solid var(--border);
-  color: #f87171;
+  border: 1.5px solid #f4a3a3;
+  color: #f4a3a3;
   border-radius: 16px;
   padding: 13px;
   font-size: 14px;
   font-weight: 800;
   font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   cursor: pointer;
   text-align: center;
+}
+body:not(.dark) .btn-logout-apk {
+  border-color: #ef4444;
+  color: #dc2626;
 }
 
 /* ================= CHAT ROOM (Exact Match to Screenshot 2) ================= */
@@ -1541,11 +1642,14 @@ html, body {
   padding: 10px 14px;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
+body.dark .room-header {
+  background: #10231f;
+}
 .room-header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .room-avatar-holder { position: relative; flex-shrink: 0; }
 .room-online-dot {
   position: absolute; bottom: 0; right: 0; width: 11px; height: 11px;
-  border-radius: 50%; background: #18E082; border: 2px solid var(--bg-app);
+  border-radius: 50%; background: #00e676; border: 2px solid var(--bg-app);
 }
 .room-title-meta { min-width: 0; cursor: pointer; }
 .room-title-meta h3 { font-size: 15.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1580,7 +1684,7 @@ html, body {
 .msg-peer-label { font-size: 11px; font-weight: 700; color: var(--text-muted); margin: 0 0 3px 6px; }
 .msg-row-with-avatar { display: flex; align-items: flex-end; gap: 8px; max-width: 100%; }
 .msg-peer-mini-av {
-  width: 28px; height: 28px; border-radius: 50%; background: var(--barta-emerald); color: #fff;
+  width: 28px; height: 28px; border-radius: 50%; background: var(--barta-emerald); color: #05231c;
   font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
 
@@ -1589,7 +1693,9 @@ html, body {
 .msg-wrap.peer .msg-bubble { background: var(--bubble-peer); color: var(--bubble-peer-text); border: 1px solid var(--border); border-bottom-left-radius: 6px; }
 .msg-reply-quote { border-left: 3px solid rgba(255,255,255,0.7); background: rgba(0,0,0,0.14); padding: 4px 8px; border-radius: 6px; font-size: 11.5px; margin-bottom: 5px; }
 .msg-media { max-width: 250px; max-height: 270px; border-radius: 12px; margin-bottom: 5px; display: block; }
-.msg-meta { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin-top: 4px; font-size: 10px; opacity: 0.85; }
+.msg-meta { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin-top: 4px; font-size: 10px; opacity: 0.9; }
+.msg-tick-read { color: #1565c0; font-weight: 800; }
+.msg-lock-ico { display: inline-flex; align-items: center; opacity: 0.82; }
 .msg-hover-actions { display: flex; gap: 4px; margin-top: 2px; opacity: 0.78; }
 .msg-mini-btn { border: none; background: var(--bg-card); color: var(--text-muted); border-radius: 999px; padding: 2px 7px; font-size: 10.5px; cursor: pointer; }
 .msg-reactions-row { display: flex; gap: 4px; margin-top: 2px; }
@@ -1720,7 +1826,7 @@ html, body {
   border-radius: 50%;
   border: none;
   background: var(--barta-emerald);
-  color: #052618;
+  color: #05231c;
   font-size: 18px;
   font-weight: 800;
   cursor: pointer;
@@ -1728,7 +1834,7 @@ html, body {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 4px 14px rgba(22, 223, 132, 0.32);
+  box-shadow: 0 4px 14px rgba(32, 201, 151, 0.32);
 }
 
 .btn-primary-sm, .btn-secondary-sm, .btn-danger { border: none; border-radius: 9px; padding: 7px 12px; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; }

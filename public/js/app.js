@@ -55,6 +55,7 @@ import {
   openChatTranslationModal,
   promptPinModal
 } from './barta-features.js';
+import { ico, BARTA_LOGO_HTML } from './icons.js';
 
 (function () {
   // --- App State ---
@@ -68,6 +69,7 @@ import {
   let allStories = [];
   let latestBroadcasts = [];
   let chatFilter = 'all';
+  let groupFilter = 'all';
   let statusFilter = 'all';
   let contactsFilter = 'all';
   let replyingTo = null;
@@ -310,8 +312,18 @@ import {
     '📍', '🇧🇩', '🚀', '💬', '🎤', '📝', '🔒'
   ];
 
+  function hydrateVectorIcons() {
+    document.querySelectorAll('[data-barta-logo]').forEach(el => {
+      el.innerHTML = BARTA_LOGO_HTML;
+    });
+    document.querySelectorAll('[data-ico]').forEach(el => {
+      el.innerHTML = ico(el.dataset.ico, Number(el.dataset.size) || 20);
+    });
+  }
+
   // --- Init ---
   function init() {
+    hydrateVectorIcons();
     initThemeAndPin();
     initEmojiPicker();
     renderServices();
@@ -750,6 +762,7 @@ import {
       showToast(next === 'dark' ? 'Dark theme active 🌙' : 'Light theme active ☀️');
     };
     document.getElementById('chatsThemeToggleBtn')?.addEventListener('click', toggleDayNight);
+    document.getElementById('groupsThemeToggleBtn')?.addEventListener('click', toggleDayNight);
     document.getElementById('statusThemeToggleBtn')?.addEventListener('click', toggleDayNight);
 
     // Chats Filters (scoped cleanly to #sec-chats!)
@@ -757,6 +770,16 @@ import {
     groupSearchInput.addEventListener('input', renderGroupsList);
     statusSearchInput?.addEventListener('input', renderStories);
     servicesSearchInput.addEventListener('input', renderServices);
+
+    const groupsFilterEls = document.querySelectorAll('#groupsFilterPills .pill');
+    groupsFilterEls.forEach(p => {
+      p.addEventListener('click', () => {
+        groupsFilterEls.forEach(x => x.classList.remove('active'));
+        p.classList.add('active');
+        groupFilter = p.dataset.gfilter || 'all';
+        renderGroupsList();
+      });
+    });
 
     const chatsFilterEls = document.querySelectorAll('#sec-chats .apk-filter-pills .pill');
     chatsFilterEls.forEach(p => {
@@ -801,6 +824,11 @@ import {
       renderActiveNow();
       renderChatList();
       showToast('Chats synced!', 'success');
+    });
+
+    document.getElementById('refreshGroupsBtn')?.addEventListener('click', () => {
+      renderGroupsList();
+      showToast('Groups synced!', 'success');
     });
 
     document.getElementById('joinGroupCodeBtn')?.addEventListener('click', () => {
@@ -1599,16 +1627,16 @@ import {
             <span class="chat-row-time">${formatTime(ch.lastMessageTime || ch.createdAt)}</span>
           </div>
           <div class="chat-row-bottom">
-            <span class="chat-row-preview">🔒 ${previewText}</span>
+            <span class="chat-row-preview"><span class="msg-lock-ico">${ico('lock', 12)}</span> ${previewText}</span>
             <span class="chat-row-badges">
-              ${ch.isFavorite ? '★' : ''}
-              ${ch.isPinned ? '📌' : ''}
-              ${ch.isMuted ? '🔇' : ''}
+              ${ch.isFavorite ? ico('star', 12) : ''}
+              ${ch.isPinned ? ico('pin', 12) : ''}
+              ${ch.isMuted ? ico('bell', 12) : ''}
               ${ch.unreadCount > 0 ? `<span class="unread-pill">${ch.unreadCount}</span>` : ''}
             </span>
           </div>
         </div>
-        <button type="button" class="chat-row-more-btn" title="More Options">⋮</button>
+        <button type="button" class="chat-row-more-btn" title="More Options">${ico('more', 19)}</button>
       `;
       row.querySelector('.chat-row-more-btn')?.addEventListener('click', e => {
         e.stopPropagation();
@@ -1632,7 +1660,13 @@ import {
 
   function renderGroupsList() {
     const q = groupSearchInput.value.trim().toLowerCase();
-    const groups = allChannels.filter(ch => ch.isGroup && (!q || `${ch.name || ''} ${ch.inviteCode || ''}`.toLowerCase().includes(q)));
+    const groups = allChannels.filter(ch => {
+      if (!ch.isGroup) return false;
+      if (groupFilter === 'unread' && !(ch.unreadCount > 0)) return false;
+      if (groupFilter === 'favorites' && !ch.isFavorite) return false;
+      if (q && !`${ch.name || ''} ${ch.inviteCode || ''}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
 
     if (groups.length === 0) {
       groupsListContainer.innerHTML = `<div class="empty-state">No groups yet.<br>Tap <b>New Group</b> below to create a Barta group!</div>`;
@@ -1641,20 +1675,26 @@ import {
 
     groupsListContainer.innerHTML = '';
     groups.forEach(ch => {
+      const meta = resolveChannelMeta(ch);
       const row = document.createElement('div');
       row.className = `chat-row${ch.id === activeChannelId ? ' active' : ''}`;
       row.innerHTML = `
-        <div class="avatar-circle">#</div>
+        <div class="avatar-circle">${ico('grp', 21)}</div>
         <div class="chat-row-body">
           <div class="chat-row-top">
             <span class="chat-row-name">${escapeHtml(ch.name || 'Group')}</span>
             <span class="chat-row-time">${formatTime(ch.lastMessageTime || ch.createdAt)}</span>
           </div>
           <div class="chat-row-bottom">
-            <span class="chat-row-preview">${(ch.participantIds || []).length} members • ${escapeHtml(ch.lastMessage || 'Encrypted Message')}</span>
+            <span class="chat-row-preview"><span class="msg-lock-ico">${ico('lock', 12)}</span> ${(ch.participantIds || []).length} members • ${escapeHtml(ch.lastMessage || 'Encrypted Message')}</span>
           </div>
         </div>
+        <button type="button" class="chat-row-more-btn" title="More Options">${ico('more', 19)}</button>
       `;
+      row.querySelector('.chat-row-more-btn')?.addEventListener('click', e => {
+        e.stopPropagation();
+        openChatRowMenu(ch, meta);
+      });
       row.addEventListener('click', () => openChannelRoom(ch.id));
       groupsListContainer.appendChild(row);
     });
@@ -1714,7 +1754,7 @@ import {
 
     card.innerHTML = `
       <div class="vn-top-row">
-        <button type="button" class="vn-play-btn" title="Play/Pause">▶</button>
+        <button type="button" class="vn-play-btn" title="Play/Pause">${ico('play', 18)}</button>
         <div class="vn-wave-col">
           <div class="vn-bars">
             ${heights.map((h, i) => `<span class="vn-bar" data-idx="${i}" style="height:${h}px;"></span>`).join('')}
@@ -1725,8 +1765,8 @@ import {
           </div>
         </div>
       </div>
-      <div class="vn-caption-text">🎤 Voice Note${captionText ? `<br>📝 ${escapeHtml(captionText)}` : ''}</div>
-      <div class="msg-meta"><span>🔒 ${timeLabel}</span>${tick ? `<span>${tick}</span>` : ''}</div>
+      <div class="vn-caption-text">${ico('mic', 13)} Voice Note${captionText ? `<br>${ico('edit', 12)} ${escapeHtml(captionText)}` : ''}</div>
+      <div class="msg-meta"><span class="msg-lock-ico">${ico('lock', 10)}</span><span>${timeLabel}</span>${tick ? `<span class="${tick === '✓✓' ? 'msg-tick-read' : ''}">${tick}</span>` : ''}</div>
     `;
 
     const audio = new Audio(url);
@@ -1752,7 +1792,7 @@ import {
       bars.forEach((b, idx) => b.classList.toggle('played', idx < lit));
     });
     audio.addEventListener('ended', () => {
-      playBtn.textContent = '▶';
+      playBtn.innerHTML = ico('play', 18);
       bars.forEach(b => b.classList.remove('played'));
       if (activeAudioPlayer === audio) activeAudioPlayer = null;
     });
@@ -1762,10 +1802,10 @@ import {
         if (activeAudioPlayer && activeAudioPlayer !== audio) activeAudioPlayer.pause();
         activeAudioPlayer = audio;
         audio.play().catch(() => showToast('Unable to play voice note', 'error'));
-        playBtn.textContent = '⏸';
+        playBtn.innerHTML = ico('pause', 18);
       } else {
         audio.pause();
-        playBtn.textContent = '▶';
+        playBtn.innerHTML = ico('play', 18);
       }
     });
     speedBtn.addEventListener('click', () => {
@@ -1832,11 +1872,11 @@ import {
           } else if (m.mediaType === 'VIDEO') {
             inner += `<video src="${escapeHtml(m.mediaUrl)}" controls class="msg-media"></video>`;
           } else {
-            inner += `<a href="${escapeHtml(m.mediaUrl)}" target="_blank" rel="noopener" style="color:inherit;font-weight:700;">📎 Download Attachment</a><br>`;
+            inner += `<a href="${escapeHtml(m.mediaUrl)}" target="_blank" rel="noopener" style="color:inherit;font-weight:700;">Download Attachment</a><br>`;
           }
         }
         if (m.content) inner += `<div>${escapeHtml(m.content)}</div>`;
-        inner += `<div class="msg-meta"><span>🔒 ${timeLabel}</span>${tick ? `<span>${tick}</span>` : ''}</div>`;
+        inner += `<div class="msg-meta"><span class="msg-lock-ico">${ico('lock', 10)}</span><span>${timeLabel}</span>${tick ? `<span class="${tick === '✓✓' ? 'msg-tick-read' : ''}">${tick}</span>` : ''}</div>`;
         bubble.innerHTML = inner;
       }
 
@@ -2184,7 +2224,7 @@ import {
     if (shown.length === 0) {
       storiesListContainer.innerHTML = `
         <div class="status-empty-state">
-          <div class="status-eye-circle">👁️</div>
+          <div class="status-eye-circle">${ico('eye', 44)}</div>
           <strong>No status updates available</strong>
           <span>Status updates from your contacts will appear here</span>
         </div>
@@ -2473,9 +2513,9 @@ import {
         : (u.phone || u.email || 'Invite to Barta');
 
       const card = document.createElement('div');
-      card.className = 'contact-apk-card';
+      card.className = `contact-apk-card${isBartaUser ? ' on-barta-row' : ''}`;
       card.innerHTML = `
-        <div class="avatar-circle" ${isBartaUser && !u.avatarUrl ? 'style="background:#10392E;color:#16DF84;"' : 'style="background:#10352B;color:#CBD5E1;"'}>
+        <div class="avatar-circle" ${isBartaUser || u.avatarUrl ? '' : 'style="background:#18233a;color:#cbd5e1;"'}>
           ${u.avatarUrl ? `<img src="${escapeHtml(u.avatarUrl)}">` : escapeHtml(firstChar)}
           ${u.isOnline ? '<span class="online-dot"></span>' : ''}
         </div>
@@ -2487,8 +2527,8 @@ import {
           <div class="contact-apk-sub ${isBartaUser ? 'is-barta' : 'is-phone'}">${escapeHtml(subText)}</div>
         </div>
         ${isBartaUser
-          ? '<button type="button" class="contact-chat-circle" title="Message">💬</button>'
-          : '<button type="button" class="contact-invite-pill">🔗 Invite</button>'
+          ? `<button type="button" class="contact-chat-circle" title="Message">${ico('chat', 19)}</button>`
+          : `<button type="button" class="contact-invite-pill">${ico('share', 15)}<span>Invite</span></button>`
         }
       `;
 
