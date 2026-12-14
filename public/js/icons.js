@@ -44,4 +44,12 @@ export function ico(name, size = 20) {
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" style="flex:none;display:inline-block;"><path d="${path}"/></svg>`;
 }
 
+export function fingerprintIco(size = 28) {
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="flex:none;display:inline-block;"><path d="M12 11v3c0 2-.5 4-2 6"/><path d="M8 11a4 4 0 018 0v3c0 2 .5 3.5 1.5 5"/><path d="M5 12a7 7 0 0114 0c0 2 .3 4 1 5.5"/><path d="M5 17c.5-1.5 0-3 0-5"/><path d="M8.5 20c1-1.5 1.5-3.5 1.5-5.5"/></svg>`;
+}
+
+export function eyeToggleIco(isHidden, size = 22) {
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" style="flex:none;display:inline-block;"><path d="${SVG_PATHS.eye}"/>${isHidden ? '<path d="M3 3l18 18" stroke="#192a3d" stroke-width="4.5" stroke-linecap="round"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' : ''}</svg>`;
+}
+
 export const BARTA_LOGO_HTML = `<div class="apk-conic-logo"><i>${ico('chat', 14)}</i></div>`;

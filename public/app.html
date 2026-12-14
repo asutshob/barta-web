@@ -25,123 +25,183 @@
     </div>
   </div>
 
-  <!-- AUTH SCREEN (Matches Barta APK Login) -->
+  <!-- AUTH SCREEN (1:1 Match to Android APK Login & 4-Step Sign Up) -->
   <div id="authScreen" class="auth-screen lamp-on">
-    <div class="auth-topbar">
-      <a href="/downloads/Barta-Chat.apk" download="Barta-Chat.apk" class="btn-apk-download-top" id="homeApkDownloadTop">
-        <span>⬇</span> <span>Download APK</span>
-      </a>
-      <div class="lang-pill" id="authLangPill">
-        <button type="button" class="lang-opt active" data-lang="en">English</button>
-        <button type="button" class="lang-opt" data-lang="bn">বাংলা</button>
+    <div class="auth-wrap">
+      <div class="auth-topbar">
+        <div class="lang-pill" id="authLangPill">
+          <button type="button" class="lang-opt active" data-lang="en">English</button>
+          <button type="button" class="lang-opt" data-lang="bn">বাংলা</button>
+        </div>
       </div>
-    </div>
 
-    <div class="lamp-stage" id="lampStage">
-      <div class="lamp-fixture">
-        <div class="lamp-wire"></div>
-        <div class="lamp-shade"></div>
-        <div class="lamp-bulb"></div>
+      <div class="lamp-stage" id="lampStage">
+        <i class="lamp-pin"></i>
+        <svg class="lamp-bell" viewBox="0 0 80 60" aria-hidden="true">
+          <path d="M6 52Q10 8 40 6Q70 8 74 52Z"/>
+          <circle cx="40" cy="50" r="8"/>
+        </svg>
+        <button type="button" class="lamp-cord-btn" id="lampCordBtn" title="Tap cord to toggle lamp">
+          <span class="cord-line"></span>
+          <span class="cord-knob"></span>
+        </button>
+      </div>
+
+      <div class="lamp-hint-wrap">
+        <button type="button" class="lamp-hint-pill" id="lampHintPill">
+          <span>💡</span> <span id="lampHintText">(Tap cord to turn off)</span>
+        </button>
+      </div>
+
+      <div class="auth-brand-hero">
         <div class="lamp-cone" id="lampCone"></div>
-      </div>
-      <button type="button" class="lamp-cord-btn" id="lampCordBtn" title="Tap cord to toggle lamp">
-        <span class="cord-line"></span>
-        <span class="cord-knob"></span>
-      </button>
-      <button type="button" class="lamp-hint-pill" id="lampHintPill">
-        <span>💡</span> <span id="lampHintText">(Tap cord to turn off)</span>
-      </button>
-    </div>
-
-    <div class="auth-brand-hero">
-      <img src="assets/barta_logo_circle.svg" alt="Barta Logo" class="auth-logo-circle">
-      <h1 class="auth-brand-title">Barta (Chat)</h1>
-      <p class="auth-brand-sub" id="authSubtitleText">The first simple &amp; secure chat platform in Bangladesh</p>
-      <a href="/downloads/Barta-Chat.apk" download="Barta-Chat.apk" class="btn-apk-download-hero" id="homeApkDownloadHero">
-        <span class="apk-dl-ico">📱</span>
-        <span>
-          <strong>Download Barta Chat App (APK)</strong>
-          <small>v2.5.0 • Direct Download • ডাউনলোড করে Install করুন</small>
-        </span>
-        <span class="apk-dl-arrow">⬇</span>
-      </a>
-    </div>
-
-    <div class="auth-card-apk">
-      <div class="auth-seg-tabs">
-        <button class="auth-seg-tab active" data-auth-tab="signin" type="button" id="tabLoginLbl">Login</button>
-        <button class="auth-seg-tab" data-auth-tab="signup" type="button" id="tabSignupLbl">Sign Up</button>
+        <div class="auth-logo-ring">
+          <img src="assets/barta_logo_circle.svg" alt="Barta Logo" class="auth-logo-circle">
+        </div>
+        <h1 class="auth-brand-title">Barta (Chat)</h1>
+        <p class="auth-brand-sub" id="authSubtitleText">The first simple &amp; secure chat platform in Bangladesh</p>
       </div>
 
-      <div id="authError" class="auth-error hidden"></div>
-
-      <form id="signinForm" class="auth-form">
-        <div class="apk-input-wrap">
-          <span class="apk-input-ico">👤</span>
-          <input id="loginEmail" type="email" required placeholder="Enter Gmail address (@gmail.com)">
-        </div>
-        <div class="apk-input-wrap">
-          <span class="apk-input-ico">🔒</span>
-          <input id="loginPassword" type="password" required placeholder="Enter Password">
-          <button type="button" class="apk-eye-btn" id="toggleLoginPwd" title="Show/Hide Password">👁️</button>
+      <div class="auth-card-apk">
+        <div class="auth-seg-tabs">
+          <button class="auth-seg-tab active" data-auth-tab="signin" type="button" id="tabLoginLbl">Login</button>
+          <button class="auth-seg-tab" data-auth-tab="signup" type="button" id="tabSignupLbl">Sign Up</button>
         </div>
 
-        <div class="auth-signin-row">
-          <button type="submit" class="btn-barta-green" id="signInSubmitBtn">Sign In</button>
-          <button type="button" class="btn-bio-square" id="bioQuickBtn" title="Login with Biometrics">👆</button>
-        </div>
+        <div id="authError" class="auth-error hidden"></div>
 
-        <div class="forgot-row">
-          <button type="button" class="forgot-link" id="openResetTabBtn">Forgot Password?</button>
-        </div>
-      </form>
-
-      <form id="signupForm" class="auth-form hidden">
-        <div class="apk-input-wrap">
-          <span class="apk-input-ico">🪪</span>
-          <input id="regName" type="text" required placeholder="Full Name (e.g. A.S. UTSHOB)">
-        </div>
-        <div class="form-row-2">
+        <!-- LOGIN TAB -->
+        <form id="signinForm" class="auth-form">
           <div class="apk-input-wrap">
-            <span class="apk-input-ico">@</span>
-            <input id="regUsername" type="text" placeholder="Username">
+            <span class="apk-input-ico" data-ico="per" data-size="20"></span>
+            <input id="loginEmail" type="email" required placeholder="Enter Gmail address (@gmail.com)">
           </div>
           <div class="apk-input-wrap">
-            <span class="apk-input-ico">📞</span>
-            <input id="regPhone" type="tel" placeholder="+88017...">
+            <span class="apk-input-ico" data-ico="lock" data-size="20"></span>
+            <input id="loginPassword" type="password" required placeholder="Enter Password">
+            <button type="button" class="apk-eye-btn" id="toggleLoginPwd" title="Show/Hide Password"></button>
           </div>
-        </div>
-        <div class="apk-input-wrap">
-          <span class="apk-input-ico">✉️</span>
-          <input id="regEmail" type="email" required placeholder="Enter Gmail address (@gmail.com)">
-        </div>
-        <div class="apk-input-wrap">
-          <span class="apk-input-ico">🔒</span>
-          <input id="regPassword" type="password" minlength="6" required placeholder="Create Password (min 6 chars)">
-        </div>
-        <button type="submit" class="btn-barta-green full-width">Create Barta Account</button>
-      </form>
 
-      <form id="resetForm" class="auth-form hidden">
-        <div class="apk-input-wrap">
-          <span class="apk-input-ico">✉️</span>
-          <input id="resetEmail" type="email" required placeholder="Enter your account email">
-        </div>
-        <button type="submit" class="btn-barta-green full-width">Send Password Reset Link</button>
-        <button type="button" class="forgot-link" id="backToLoginBtn" style="text-align:center;">← Back to Login</button>
-      </form>
+          <div class="auth-signin-row">
+            <button type="submit" class="btn-barta-green" id="signInSubmitBtn">Sign In</button>
+            <button type="button" class="btn-bio-square" id="bioQuickBtn" title="Login with Biometrics"></button>
+          </div>
 
-      <div class="auth-divider"><span>OR</span></div>
+          <div class="forgot-row">
+            <button type="button" class="forgot-link" id="openResetTabBtn">Forgot Password?</button>
+          </div>
 
-      <button id="googleSignInBtn" type="button" class="btn-apk-outline full-width">
-        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg>
-        <span>Continue with Google</span>
-      </button>
+          <div class="auth-divider"><span>OR</span></div>
 
-      <button id="biometricBtn" type="button" class="btn-apk-outline bio-outline full-width">
-        <span>👆</span>
-        <span>Login with Biometrics</span>
-      </button>
+          <button id="googleSignInBtn" type="button" class="btn-apk-outline full-width">
+            <svg width="22" height="22" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 019.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 000 24c0 3.9.9 7.5 2.6 10.8z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+            <span id="continueGoogleLbl">Continue with Google</span>
+          </button>
+
+          <button id="biometricBtn" type="button" class="btn-apk-outline bio-outline full-width">
+            <span class="bio-outline-ico"></span>
+            <span id="bioLoginLbl">Login with Biometrics</span>
+          </button>
+        </form>
+
+        <!-- 4-STEP SIGN UP TAB -->
+        <form id="signupForm" class="auth-form hidden" novalidate>
+          <h2 id="signupTitleText" class="auth-signup-heading">Create New Account</h2>
+
+          <button id="signupGoogleTopBtn" type="button" class="btn-apk-outline full-width">
+            <svg width="22" height="22" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 019.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 000 24c0 3.9.9 7.5 2.6 10.8z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+            <span class="su-google-lbl">Sign up with Google</span>
+          </button>
+
+          <div class="auth-divider"><span id="signupOrEmailTxt">OR SIGN UP WITH EMAIL</span></div>
+
+          <div class="signup-stepper" id="signupStepper">
+            <div class="stp-item on" data-step="1"><i>1</i><span id="stpLbl1">Info</span></div>
+            <s></s>
+            <div class="stp-item" data-step="2"><i>2</i><span id="stpLbl2">Email</span></div>
+            <s></s>
+            <div class="stp-item" data-step="3"><i>3</i><span id="stpLbl3">OTP</span></div>
+            <s></s>
+            <div class="stp-item" data-step="4"><i>4</i><span id="stpLbl4">Password</span></div>
+          </div>
+
+          <!-- Step 1: Personal Info & Photo -->
+          <div id="signupStep1" class="signup-step-pane">
+            <div class="auth-step-sub" id="suStepTitle1">Personal Information</div>
+            <label for="regPhotoInput" id="regPhotoPreview" class="auth-photo-circle" title="Add Profile Photo">
+              <span class="auth-photo-cam" data-ico="cam" data-size="34"></span>
+              <span id="addPhotoLbl">Add Photo</span>
+            </label>
+            <input id="regPhotoInput" type="file" accept="image/*" class="hidden">
+
+            <div class="form-row-2">
+              <div class="apk-input-wrap">
+                <span class="apk-input-ico" data-ico="per" data-size="18"></span>
+                <input id="regFirstName" type="text" placeholder="First Name">
+              </div>
+              <div class="apk-input-wrap">
+                <input id="regLastName" type="text" placeholder="Last Name">
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Email Address -->
+          <div id="signupStep2" class="signup-step-pane hidden">
+            <div class="auth-step-sub" id="suStepTitle2">Email Address</div>
+            <div class="apk-input-wrap">
+              <span class="apk-input-ico" data-ico="mail" data-size="20"></span>
+              <input id="regEmail" type="email" placeholder="name@gmail.com">
+            </div>
+          </div>
+
+          <!-- Step 3: OTP & Optional Phone -->
+          <div id="signupStep3" class="signup-step-pane hidden">
+            <div class="auth-step-sub" id="suStepTitle3">Enter OTP</div>
+            <div id="otpNoticePill" class="auth-otp-hint hidden"></div>
+            <div class="apk-input-wrap">
+              <span class="apk-input-ico" data-ico="lock" data-size="20"></span>
+              <input id="regOtp" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code">
+            </div>
+            <div class="apk-input-wrap" style="margin-top:10px;">
+              <span class="apk-input-ico" data-ico="phone" data-size="18"></span>
+              <input id="regPhone" type="tel" placeholder="+8801... (Optional)">
+            </div>
+          </div>
+
+          <!-- Step 4: Create Password -->
+          <div id="signupStep4" class="signup-step-pane hidden">
+            <div class="auth-step-sub" id="suStepTitle4">Create Password</div>
+            <div class="apk-input-wrap">
+              <span class="apk-input-ico" data-ico="lock" data-size="20"></span>
+              <input id="regPassword" type="password" minlength="6" placeholder="Password (min 6 chars)">
+            </div>
+            <div class="apk-input-wrap" style="margin-top:10px;">
+              <span class="apk-input-ico" data-ico="lock" data-size="20"></span>
+              <input id="regPasswordConfirm" type="password" minlength="6" placeholder="Confirm Password">
+            </div>
+          </div>
+
+          <button type="button" id="signupNextBtn" class="btn-barta-green full-width" style="margin-top:6px;">Next Step</button>
+          <button type="button" id="signupBackBtn" class="auth-back-link hidden">← Back</button>
+
+          <div class="auth-divider"><span>OR</span></div>
+
+          <button id="signupGoogleBotBtn" type="button" class="btn-apk-outline full-width" style="margin-bottom:0;">
+            <svg width="22" height="22" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 019.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 000 24c0 3.9.9 7.5 2.6 10.8z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+            <span class="su-google-lbl">Sign up with Google</span>
+          </button>
+        </form>
+
+        <!-- RESET PASSWORD -->
+        <form id="resetForm" class="auth-form hidden">
+          <div class="apk-input-wrap">
+            <span class="apk-input-ico" data-ico="mail" data-size="20"></span>
+            <input id="resetEmail" type="email" required placeholder="Enter your account email">
+          </div>
+          <button type="submit" class="btn-barta-green full-width">Send Password Reset Link</button>
+          <button type="button" class="forgot-link" id="backToLoginBtn" style="text-align:center;">← Back to Login</button>
+        </form>
+      </div>
     </div>
   </div>
 

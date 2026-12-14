@@ -55,7 +55,7 @@ import {
   openChatTranslationModal,
   promptPinModal
 } from './barta-features.js';
-import { ico, BARTA_LOGO_HTML } from './icons.js';
+import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
 
 (function () {
   // --- App State ---
@@ -568,10 +568,96 @@ import { ico, BARTA_LOGO_HTML } from './icons.js';
 
   // --- Auth Listeners ---
   function bindAuthListeners() {
+    let authLang = 'en';
+    let signupStep = 1;
+    let generatedSignupOtp = '';
+    let pendingSignupPhotoFile = null;
+
+    if (bioQuickBtn) bioQuickBtn.innerHTML = fingerprintIco(30);
+    document.querySelectorAll('.bio-outline-ico').forEach(el => {
+      el.innerHTML = fingerprintIco(24);
+    });
+    if (toggleLoginPwd) toggleLoginPwd.innerHTML = eyeToggleIco(true, 22);
+
+    const applyAuthLanguage = lang => {
+      authLang = lang === 'bn' ? 'bn' : 'en';
+      const bn = authLang === 'bn';
+      const isLit = authScreen.classList.contains('lamp-on');
+
+      lampHintText.textContent = isLit
+        ? (bn ? '(বন্ধ করতে কর্ড ট্যাপ করুন)' : '(Tap cord to turn off)')
+        : (bn ? '(চালু করতে কর্ড ট্যাপ করুন)' : '(Tap cord to turn on)');
+      authSubtitleText.textContent = bn
+        ? 'বাংলাদেশের প্রথম সহজ ও নিরাপদ চ্যাট প্ল্যাটফর্ম'
+        : 'The first simple & secure chat platform in Bangladesh';
+      tabLoginLbl.textContent = bn ? 'লগইন' : 'Login';
+      tabSignupLbl.textContent = bn ? 'সাইন আপ' : 'Sign Up';
+      signInSubmitBtn.textContent = bn ? 'সাইন ইন' : 'Sign In';
+
+      const setTxt = (id, enTxt, bnTxt) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = bn ? bnTxt : enTxt;
+      };
+      const setPh = (id, enPh, bnPh) => {
+        const el = document.getElementById(id);
+        if (el) el.placeholder = bn ? bnPh : enPh;
+      };
+
+      setTxt('openResetTabBtn', 'Forgot Password?', 'পাসওয়ার্ড ভুলে গেছেন?');
+      setTxt('continueGoogleLbl', 'Continue with Google', 'Google দিয়ে চালিয়ে যান');
+      setTxt('bioLoginLbl', 'Login with Biometrics', 'বায়োমেট্রিক্স দিয়ে লগইন');
+      setTxt('signupTitleText', 'Create New Account', 'নতুন অ্যাকাউন্ট তৈরি করুন');
+      setTxt('signupOrEmailTxt', 'OR SIGN UP WITH EMAIL', 'অথবা ইমেইল দিয়ে সাইন আপ করুন');
+      setTxt('stpLbl1', 'Info', 'তথ্য');
+      setTxt('stpLbl2', 'Email', 'ইমেইল');
+      setTxt('stpLbl3', 'OTP', 'OTP');
+      setTxt('stpLbl4', 'Password', 'পাসওয়ার্ড');
+      setTxt('suStepTitle1', 'Personal Information', 'ব্যক্তিগত তথ্য');
+      setTxt('suStepTitle2', 'Email Address', 'ইমেইল ঠিকানা');
+      setTxt('suStepTitle3', 'Enter OTP', 'OTP দিন');
+      setTxt('suStepTitle4', 'Create Password', 'পাসওয়ার্ড তৈরি করুন');
+      setTxt('addPhotoLbl', 'Add Photo', 'ছবি দিন');
+      setTxt('signupBackBtn', '← Back', '← পিছনে');
+      document.querySelectorAll('.su-google-lbl').forEach(el => {
+        el.textContent = bn ? 'Google দিয়ে সাইন আপ করুন' : 'Sign up with Google';
+      });
+
+      setPh('loginEmail', 'Enter Gmail address (@gmail.com)', 'Gmail ঠিকানা দিন (@gmail.com)');
+      setPh('loginPassword', 'Enter Password', 'পাসওয়ার্ড দিন');
+      setPh('regFirstName', 'First Name', 'প্রথম নাম');
+      setPh('regLastName', 'Last Name', 'শেষ নাম');
+      setPh('regOtp', '6-digit code', '৬-সংখ্যার কোড');
+      setPh('regPhone', '+8801... (Optional)', '+8801... (ঐচ্ছিক)');
+      setPh('regPassword', 'Password (min 6 chars)', 'পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)');
+      setPh('regPasswordConfirm', 'Confirm Password', 'পাসওয়ার্ড নিশ্চিত করুন');
+
+      const nextBtn = document.getElementById('signupNextBtn');
+      if (nextBtn) {
+        nextBtn.textContent = signupStep === 4
+          ? (bn ? 'অ্যাকাউন্ট তৈরি করুন' : 'Create Account')
+          : (bn ? 'পরবর্তী ধাপ' : 'Next Step');
+      }
+    };
+
+    const renderSignupStep = () => {
+      [1, 2, 3, 4].forEach(n => {
+        document.getElementById(`signupStep${n}`)?.classList.toggle('hidden', n !== signupStep);
+      });
+      document.querySelectorAll('#signupStepper .stp-item').forEach(el => {
+        const stepNum = Number(el.dataset.step);
+        el.classList.toggle('on', stepNum === signupStep);
+        el.classList.toggle('dn', stepNum < signupStep);
+        const badge = el.querySelector('i');
+        if (badge) badge.textContent = stepNum < signupStep ? '✓' : String(stepNum);
+      });
+      document.getElementById('signupBackBtn')?.classList.toggle('hidden', signupStep <= 1);
+      applyAuthLanguage(authLang);
+    };
+
     const toggleLamp = () => {
       const isOn = authScreen.classList.toggle('lamp-on');
       authScreen.classList.toggle('lamp-off', !isOn);
-      lampHintText.textContent = isOn ? '(Tap cord to turn off)' : '(Tap cord to turn on)';
+      applyAuthLanguage(authLang);
     };
     lampCordBtn.addEventListener('click', toggleLamp);
     lampHintPill.addEventListener('click', toggleLamp);
@@ -580,18 +666,14 @@ import { ico, BARTA_LOGO_HTML } from './icons.js';
       btn.addEventListener('click', () => {
         document.querySelectorAll('.lang-opt').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        const isBn = btn.dataset.lang === 'bn';
-        authSubtitleText.textContent = isBn
-          ? 'বাংলাদেশের প্রথম সহজ ও নিরাপদ চ্যাট প্ল্যাটফর্ম'
-          : 'The first simple & secure chat platform in Bangladesh';
-        tabLoginLbl.textContent = isBn ? 'লগইন' : 'Login';
-        tabSignupLbl.textContent = isBn ? 'সাইন আপ' : 'Sign Up';
-        signInSubmitBtn.textContent = isBn ? 'সাইন ইন করুন' : 'Sign In';
+        applyAuthLanguage(btn.dataset.lang);
       });
     });
 
     toggleLoginPwd.addEventListener('click', () => {
-      loginPassword.type = loginPassword.type === 'password' ? 'text' : 'password';
+      const hiddenNow = loginPassword.type !== 'password';
+      loginPassword.type = hiddenNow ? 'password' : 'text';
+      toggleLoginPwd.innerHTML = eyeToggleIco(hiddenNow, 22);
     });
 
     document.querySelectorAll('.auth-seg-tab').forEach(tab => {
@@ -603,6 +685,7 @@ import { ico, BARTA_LOGO_HTML } from './icons.js';
         signinForm.classList.toggle('hidden', mode !== 'signin');
         signupForm.classList.toggle('hidden', mode !== 'signup');
         resetForm.classList.add('hidden');
+        if (mode === 'signup') renderSignupStep();
       });
     });
 
@@ -616,6 +699,116 @@ import { ico, BARTA_LOGO_HTML } from './icons.js';
       signinForm.classList.remove('hidden');
     });
 
+    const regPhotoInput = document.getElementById('regPhotoInput');
+    const regPhotoPreview = document.getElementById('regPhotoPreview');
+    regPhotoInput?.addEventListener('change', () => {
+      const file = regPhotoInput.files?.[0];
+      if (!file) return;
+      pendingSignupPhotoFile = file;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (regPhotoPreview) {
+          regPhotoPreview.style.backgroundImage = `url(${reader.result})`;
+          regPhotoPreview.innerHTML = '';
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('signupBackBtn')?.addEventListener('click', () => {
+      authError.classList.add('hidden');
+      if (signupStep > 1) {
+        signupStep -= 1;
+        renderSignupStep();
+      }
+    });
+
+    document.getElementById('signupNextBtn')?.addEventListener('click', async () => {
+      authError.classList.add('hidden');
+      const bn = authLang === 'bn';
+      const first = (document.getElementById('regFirstName')?.value || '').trim();
+      const last = (document.getElementById('regLastName')?.value || '').trim();
+      const email = (document.getElementById('regEmail')?.value || '').trim();
+      const otpInput = (document.getElementById('regOtp')?.value || '').trim();
+      const phone = (document.getElementById('regPhone')?.value || '').trim();
+      const pwd = document.getElementById('regPassword')?.value || '';
+      const pwd2 = document.getElementById('regPasswordConfirm')?.value || '';
+
+      if (signupStep === 1) {
+        if (!first) {
+          return showAuthError(new Error(bn ? 'অনুগ্রহ করে প্রথম নাম দিন।' : 'Please enter your first name.'));
+        }
+        signupStep = 2;
+        return renderSignupStep();
+      }
+
+      if (signupStep === 2) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return showAuthError(new Error(bn ? 'সঠিক Gmail / Email ঠিকানা দিন।' : 'Please enter a valid Gmail address.'));
+        }
+        generatedSignupOtp = String(100000 + Math.floor(Math.random() * 900000));
+        const otpHintEl = document.getElementById('otpNoticePill');
+        if (otpHintEl) {
+          otpHintEl.textContent = bn ? `ভেরিফিকেশন কোড: ${generatedSignupOtp}` : `Verification code: ${generatedSignupOtp}`;
+          otpHintEl.classList.remove('hidden');
+        }
+        showToast(bn ? `ভেরিফিকেশন কোড: ${generatedSignupOtp}` : `Verification code: ${generatedSignupOtp}`);
+        signupStep = 3;
+        return renderSignupStep();
+      }
+
+      if (signupStep === 3) {
+        if (otpInput !== generatedSignupOtp) {
+          return showAuthError(new Error(bn ? 'OTP কোডটি সঠিক নয়।' : 'Incorrect OTP code. Please check above.'));
+        }
+        signupStep = 4;
+        return renderSignupStep();
+      }
+
+      if (signupStep === 4) {
+        if (pwd.length < 6) {
+          return showAuthError(new Error(bn ? 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' : 'Password must be at least 6 characters.'));
+        }
+        if (pwd !== pwd2) {
+          return showAuthError(new Error(bn ? 'দুটি পাসওয়ার্ড মেলেনি।' : 'Passwords do not match.'));
+        }
+        const nextBtn = document.getElementById('signupNextBtn');
+        if (nextBtn) nextBtn.disabled = true;
+        try {
+          const fullName = [first, last].filter(Boolean).join(' ');
+          const handleBase = `${first}${last}`.toLowerCase().replace(/[^a-z0-9]/g, '') || 'barta';
+          const user = await registerWithEmail({
+            displayName: fullName,
+            username: `${handleBase}${Math.floor(10 + Math.random() * 90)}`,
+            phone,
+            email,
+            password: pwd
+          });
+          if (pendingSignupPhotoFile && user?.id) {
+            try {
+              const avatarUrl = await uploadMediaFile(pendingSignupPhotoFile, `avatars/${user.id}`);
+              await updateUserProfile(user.id, { avatarUrl });
+            } catch (e) {
+              console.warn('Optional signup avatar upload skipped:', e.message);
+            }
+          }
+          sessionStorage.setItem('barta_bio_pending', btoa(unescape(encodeURIComponent(JSON.stringify({ email, pwd })))));
+          signupStep = 1;
+          pendingSignupPhotoFile = null;
+          showToast(bn ? 'বার্তায় স্বাগতম!' : 'Welcome to Barta!', 'success');
+        } catch (err) {
+          showAuthError(err);
+        } finally {
+          if (nextBtn) nextBtn.disabled = false;
+        }
+      }
+    });
+
+    signupForm.addEventListener('submit', e => {
+      e.preventDefault();
+      document.getElementById('signupNextBtn')?.click();
+    });
+
     signinForm.addEventListener('submit', async e => {
       e.preventDefault();
       authError.classList.add('hidden');
@@ -624,26 +817,6 @@ import { ico, BARTA_LOGO_HTML } from './icons.js';
       try {
         await loginWithEmail(email, pwd);
         sessionStorage.setItem('barta_bio_pending', btoa(unescape(encodeURIComponent(JSON.stringify({ email, pwd })))));
-      } catch (err) {
-        showAuthError(err);
-      }
-    });
-
-    signupForm.addEventListener('submit', async e => {
-      e.preventDefault();
-      authError.classList.add('hidden');
-      const email = document.getElementById('regEmail').value;
-      const pwd = document.getElementById('regPassword').value;
-      try {
-        await registerWithEmail({
-          displayName: document.getElementById('regName').value,
-          username: document.getElementById('regUsername').value,
-          phone: document.getElementById('regPhone').value,
-          email,
-          password: pwd
-        });
-        sessionStorage.setItem('barta_bio_pending', btoa(unescape(encodeURIComponent(JSON.stringify({ email, pwd })))));
-        showToast('Welcome to Barta!', 'success');
       } catch (err) {
         showAuthError(err);
       }
@@ -660,14 +833,17 @@ import { ico, BARTA_LOGO_HTML } from './icons.js';
       }
     });
 
-    googleSignInBtn.addEventListener('click', async () => {
+    const handleGoogleAuth = async () => {
       authError.classList.add('hidden');
       try {
         await loginWithGoogle();
       } catch (err) {
         showAuthError(err);
       }
-    });
+    };
+    googleSignInBtn.addEventListener('click', handleGoogleAuth);
+    document.getElementById('signupGoogleTopBtn')?.addEventListener('click', handleGoogleAuth);
+    document.getElementById('signupGoogleBotBtn')?.addEventListener('click', handleGoogleAuth);
 
     const handleBioClick = async () => {
       authError.classList.add('hidden');
@@ -675,6 +851,7 @@ import { ico, BARTA_LOGO_HTML } from './icons.js';
     };
     bioQuickBtn.addEventListener('click', handleBioClick);
     biometricBtn.addEventListener('click', handleBioClick);
+    renderSignupStep();
   }
 
   function showAuthError(err) {

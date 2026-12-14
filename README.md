@@ -5,7 +5,7 @@ A production-ready, Vercel-deployable Web Application built directly from `Barta
 ---
 
 ## ✨ Features Included (1:1 APK UI & Feature Parity)
-- **Firebase Auth & Profile Sync:** Email/Password Sign In, Sign Up, Password Reset, WebAuthn Biometrics, and Google Sign-In synced with Firestore `users/` and Realtime Database `users/` (live online presence & `lastSeenTime`).
+- **Firebase Auth & Profile Sync (1:1 APK Login & 4-Step Sign Up):** Interactive bell lamp + pull cord & volumetric light cone, bilingual `English / বাংলা` pill, Email/Password Sign In, 4-step Sign Up (`Info -> Email -> OTP -> Password` with optional photo upload), Password Reset, WebAuthn Biometrics (fingerprint icon), and Google Sign-In synced with Firestore `users/` and Realtime Database `users/` (`lastSeenTime`).
 - **Chats & Groups (`Barta Engine • Chats / Groups`):**
   - Hero banners with Day/Night theme toggle, Search + Filter tune sheet, `# All / Unread / Favorites / Groups / Pinned / Archived / Locked` pills, live `Active Now` peer strip, Refresh controls, crisp conic-gradient Barta badge logo + vector SVG icons (`public/js/icons.js`), and floating `New Chat` / `New Group` FABs.
   - Group creation, filter chips (`# All / Unread / Favorites / Groups`), and joining private groups via `inviteCode` (`joinGroupByCode`).
