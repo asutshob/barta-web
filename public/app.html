@@ -25,9 +25,8 @@
     </div>
   </div>
 
-  <!-- AUTH SCREEN (Matches Barta APK Login Screenshot) -->
+  <!-- AUTH SCREEN (Matches Barta APK Login) -->
   <div id="authScreen" class="auth-screen lamp-on">
-    <!-- Top Bar: Direct APK Download + Language Switch -->
     <div class="auth-topbar">
       <a href="/downloads/Barta-Chat.apk" download="Barta-Chat.apk" class="btn-apk-download-top" id="homeApkDownloadTop">
         <span>⬇</span> <span>Download APK</span>
@@ -38,7 +37,6 @@
       </div>
     </div>
 
-    <!-- Interactive Hanging Lamp + Pull Cord -->
     <div class="lamp-stage" id="lampStage">
       <div class="lamp-fixture">
         <div class="lamp-wire"></div>
@@ -55,7 +53,6 @@
       </button>
     </div>
 
-    <!-- Brand Hero -->
     <div class="auth-brand-hero">
       <img src="assets/barta_logo_circle.svg" alt="Barta Logo" class="auth-logo-circle">
       <h1 class="auth-brand-title">Barta (Chat)</h1>
@@ -70,7 +67,6 @@
       </a>
     </div>
 
-    <!-- Dark Navy Auth Card -->
     <div class="auth-card-apk">
       <div class="auth-seg-tabs">
         <button class="auth-seg-tab active" data-auth-tab="signin" type="button" id="tabLoginLbl">Login</button>
@@ -79,7 +75,6 @@
 
       <div id="authError" class="auth-error hidden"></div>
 
-      <!-- Sign In Form -->
       <form id="signinForm" class="auth-form">
         <div class="apk-input-wrap">
           <span class="apk-input-ico">👤</span>
@@ -101,7 +96,6 @@
         </div>
       </form>
 
-      <!-- Sign Up Form -->
       <form id="signupForm" class="auth-form hidden">
         <div class="apk-input-wrap">
           <span class="apk-input-ico">🪪</span>
@@ -128,7 +122,6 @@
         <button type="submit" class="btn-barta-green full-width">Create Barta Account</button>
       </form>
 
-      <!-- Reset Password Form -->
       <form id="resetForm" class="auth-form hidden">
         <div class="apk-input-wrap">
           <span class="apk-input-ico">✉️</span>
@@ -154,34 +147,46 @@
 
   <!-- MAIN BARTA APP SHELL -->
   <div id="mainApp" class="barta-shell hidden">
-    <!-- 6-Tab Bottom Nav (Mobile) / Left Rail (Desktop) matching APK -->
+    <!-- 6-Tab Bottom Nav (Mobile) / Left Rail (Desktop) matching APK Screenshots 1, 3, 6, 7 -->
     <nav class="nav-rail" aria-label="Primary Navigation">
       <div class="nav-brand-mini" title="Barta (Chat)">
         <img src="assets/barta_logo_circle.svg" alt="Barta">
       </div>
       <button class="nav-btn active" data-section="chats" type="button">
-        <span class="nav-ico">💬</span>
+        <span class="nav-pill-bg">
+          <svg viewBox="0 0 24 24" class="nav-svg" fill="currentColor"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg>
+        </span>
         <span class="nav-lbl">Chats</span>
         <span id="navUnreadBadge" class="nav-badge hidden">0</span>
       </button>
       <button class="nav-btn" data-section="groups" type="button">
-        <span class="nav-ico">👥</span>
+        <span class="nav-pill-bg">
+          <svg viewBox="0 0 24 24" class="nav-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </span>
         <span class="nav-lbl">Groups</span>
       </button>
       <button class="nav-btn" data-section="stories" type="button">
-        <span class="nav-ico">⭕</span>
+        <span class="nav-pill-bg">
+          <svg viewBox="0 0 24 24" class="nav-svg" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 2a10 10 0 0 1 8.66 5"/><path d="M21.8 14A10 10 0 0 1 14 21.8"/><path d="M10 21.8A10 10 0 0 1 2.2 14"/><path d="M3.34 7A10 10 0 0 1 10 2.2"/></svg>
+        </span>
         <span class="nav-lbl">Status</span>
       </button>
       <button class="nav-btn" data-section="services" type="button">
-        <span class="nav-ico">🏢</span>
+        <span class="nav-pill-bg">
+          <svg viewBox="0 0 24 24" class="nav-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="10" height="20" rx="1"/><path d="M14 9h6a1 1 0 0 1 1 1v12H14"/><path d="M8 6h2M8 10h2M8 14h2M8 18h2M17 13h1M17 17h1"/></svg>
+        </span>
         <span class="nav-lbl">Services</span>
       </button>
       <button class="nav-btn" data-section="contacts" type="button">
-        <span class="nav-ico">📇</span>
+        <span class="nav-pill-bg">
+          <svg viewBox="0 0 24 24" class="nav-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </span>
         <span class="nav-lbl">Contacts</span>
       </button>
       <button class="nav-btn" data-section="profile" type="button">
-        <span class="nav-ico">👤</span>
+        <span class="nav-pill-bg">
+          <svg viewBox="0 0 24 24" class="nav-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </span>
         <span class="nav-lbl">Profile</span>
       </button>
     </nav>
@@ -194,39 +199,85 @@
         <button id="dismissBroadcastBtn" type="button">&times;</button>
       </div>
 
-      <!-- SECTION: CHATS -->
+      <!-- SECTION: CHATS (Exact Match to Screenshot 1) -->
       <section id="sec-chats" class="pane-section active">
         <header class="barta-engine-header">
           <div class="pane-title-wrap">
             <img src="assets/barta_logo_circle.svg" alt="Barta" class="header-logo">
             <div>
               <h2>Barta Engine • Chats</h2>
-              <span id="headerOnlineCount" class="sub-status">Syncing...</span>
+              <span id="headerOnlineCount" class="sub-status">Recent messages &amp; workspace...</span>
             </div>
           </div>
           <div class="pane-actions">
-            <button id="newChatBtn" class="icon-btn primary" title="New Chat">✏️</button>
+            <button id="chatsTopSearchBtn" class="header-action-btn" type="button" title="Search Chats">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            </button>
+            <button id="chatsTopBellBtn" class="header-action-btn" type="button" title="Notifications">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5a6 6 0 0 0-4-5.66V4a2 2 0 1 0-4 0v1.34A6 6 0 0 0 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+            </button>
+            <button id="chatsTopGearBtn" class="header-action-btn" type="button" title="Settings">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.47.47 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.5.5 0 0 0-.12.61l1.92 3.32c.12.22.37.3.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.47.47 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 15.6 12 3.6 3.6 0 0 1 12 15.6z"/></svg>
+            </button>
           </div>
         </header>
 
-        <div class="search-box-wrap">
-          <input id="chatSearchInput" type="search" placeholder="Search chats or messages..." class="search-input">
+        <div class="hero-status-card">
+          <div class="hero-status-left">
+            <img src="assets/barta_logo_circle.svg" alt="Barta" class="hero-card-logo">
+            <div>
+              <div class="hero-card-title">Chats</div>
+              <div class="hero-card-sub">Fast, secure messaging</div>
+            </div>
+          </div>
+          <button type="button" class="hero-theme-circle" id="chatsThemeToggleBtn" title="Toggle Dark/Light Theme">
+            <span class="theme-sun-ico">☀️</span>
+          </button>
         </div>
 
-        <div class="filter-pills">
-          <button class="pill active" data-filter="all" type="button">All</button>
-          <button class="pill" data-filter="unread" type="button">Unread</button>
-          <button class="pill" data-filter="pinned" type="button">Pinned</button>
-          <button class="pill" data-filter="groups" type="button">Groups</button>
-          <button class="pill" data-filter="archived" type="button">Archived</button>
+        <div class="apk-search-row">
+          <div class="apk-search-pill">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="chatSearchInput" type="search" placeholder="Search people, groups, or...">
+          </div>
+          <button type="button" id="chatsFilterTuneBtn" class="tune-circle-btn" title="Filter &amp; Sort Options">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg>
+          </button>
+        </div>
+
+        <div class="filter-pills apk-filter-pills">
+          <button class="pill active" data-filter="all" type="button">⊞ # All</button>
+          <button class="pill" data-filter="unread" type="button">💬 Unread</button>
+          <button class="pill" data-filter="favorites" type="button">★ Favorites</button>
+          <button class="pill" data-filter="groups" type="button">👥 Groups</button>
+          <button class="pill" data-filter="pinned" type="button">📌 Pinned</button>
+          <button class="pill" data-filter="archived" type="button">📥 Archived</button>
           <button class="pill" data-filter="locked" type="button">🔒 Locked</button>
         </div>
 
-        <div id="miniStoriesStrip" class="mini-stories-strip"></div>
+        <div class="active-now-block" id="activeNowBlock">
+          <div class="active-now-head">
+            <span class="active-now-title">Active Now</span>
+            <span id="activeNowCountText" class="active-now-count">0 online</span>
+          </div>
+          <div id="activeNowStrip" class="active-now-strip"></div>
+        </div>
 
-        <div id="chatListContainer" class="list-scroll">
+        <div class="my-chats-bar">
+          <strong>My Chats:</strong>
+          <button type="button" id="refreshChatsBtn" class="refresh-green-btn" title="Refresh Chats">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          </button>
+        </div>
+
+        <div id="chatListContainer" class="list-scroll apk-cards-scroll">
           <div class="loading-spinner-wrap"><div class="spinner"></div><span>Loading chats...</span></div>
         </div>
+
+        <button id="newChatBtn" class="apk-fab-pill" type="button" title="New Chat">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg>
+          <span>New Chat</span>
+        </button>
       </section>
 
       <!-- SECTION: GROUPS -->
@@ -240,41 +291,122 @@
             </div>
           </div>
           <div class="pane-actions">
-            <button id="newGroupBtn" class="icon-btn primary" title="Create Group">➕</button>
+            <button id="groupsTopSearchBtn" class="header-action-btn" type="button" title="Search Groups">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            </button>
+            <button id="groupsTopBellBtn" class="header-action-btn" type="button" title="Notifications">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5a6 6 0 0 0-4-5.66V4a2 2 0 1 0-4 0v1.34A6 6 0 0 0 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+            </button>
+            <button id="groupsTopGearBtn" class="header-action-btn" type="button" title="Settings">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.47.47 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.5.5 0 0 0-.12.61l1.92 3.32c.12.22.37.3.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.47.47 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 15.6 12 3.6 3.6 0 0 1 12 15.6z"/></svg>
+            </button>
           </div>
         </header>
-        <div class="search-box-wrap">
-          <input id="groupSearchInput" type="search" placeholder="Search groups..." class="search-input">
+
+        <div class="apk-search-row" style="padding-top:10px;">
+          <div class="apk-search-pill">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="groupSearchInput" type="search" placeholder="Search groups or invite codes...">
+          </div>
+          <button type="button" id="joinGroupCodeBtn" class="tune-circle-btn" title="Join via Invite Code">🔗</button>
         </div>
-        <div id="groupsListContainer" class="list-scroll">
+
+        <div id="groupsListContainer" class="list-scroll apk-cards-scroll">
           <div class="loading-spinner-wrap"><div class="spinner"></div><span>Loading groups...</span></div>
         </div>
+
+        <button id="newGroupBtn" class="apk-fab-pill" type="button" title="Create Group">
+          <span>➕</span>
+          <span>New Group</span>
+        </button>
       </section>
 
-      <!-- SECTION: STATUS / STORIES -->
+      <!-- SECTION: STATUS / STORIES (Exact Match to Screenshot 3) -->
       <section id="sec-stories" class="pane-section">
         <header class="barta-engine-header">
           <div class="pane-title-wrap">
             <img src="assets/barta_logo_circle.svg" alt="Barta" class="header-logo">
             <div>
               <h2>Barta Engine • Status</h2>
-              <span class="sub-status">24-hour disappearing updates</span>
+              <span class="sub-status">Disappearing stories ...</span>
             </div>
           </div>
           <div class="pane-actions">
-            <button id="createTextStoryBtn" class="icon-btn" title="New Text Story">Aa</button>
-            <button id="createMediaStoryBtn" class="icon-btn primary" title="Upload Photo/Video Story">📷</button>
+            <button id="statusSearchBtn" class="header-action-btn" type="button" title="Search Status">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            </button>
+            <button id="statusPrivacyBtn" class="header-action-btn" type="button" title="Status Privacy">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M18 8h-1V6a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3.1-9H8.9V6a3.1 3.1 0 0 1 6.2 0v2z"/></svg>
+            </button>
+            <button id="statusBellBtn" class="header-action-btn" type="button" title="Notifications">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5a6 6 0 0 0-4-5.66V4a2 2 0 1 0-4 0v1.34A6 6 0 0 0 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+            </button>
+            <button id="statusGearBtn" class="header-action-btn" type="button" title="Settings">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.47.47 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.5.5 0 0 0-.12.61l1.92 3.32c.12.22.37.3.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.47.47 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 15.6 12 3.6 3.6 0 0 1 12 15.6z"/></svg>
+            </button>
           </div>
         </header>
-        <div id="storiesListContainer" class="list-scroll">
+
+        <div class="hero-status-card">
+          <div class="hero-status-left">
+            <img src="assets/barta_logo_circle.svg" alt="Barta" class="hero-card-logo">
+            <div>
+              <div class="hero-card-title-row">
+                <span class="hero-card-title">Status Updates</span>
+                <span class="badge-24h">24h</span>
+              </div>
+              <div class="hero-card-sub">24-hour moments, disappear automatically</div>
+            </div>
+          </div>
+          <button type="button" class="hero-theme-circle" id="statusThemeToggleBtn" title="Toggle Dark/Light Theme">
+            <span class="theme-sun-ico">☀️</span>
+          </button>
+        </div>
+
+        <div id="statusSearchWrap" class="apk-search-row hidden" style="padding-top:0; padding-bottom:6px;">
+          <div class="apk-search-pill">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="statusSearchInput" type="search" placeholder="Search status updates...">
+          </div>
+        </div>
+
+        <div class="filter-pills apk-filter-pills" id="statusFilterPills">
+          <button class="pill active" data-sfilter="all" type="button">All (0)</button>
+          <button class="pill" data-sfilter="recent" type="button">Recent (0)</button>
+          <button class="pill" data-sfilter="viewed" type="button">Viewed (0)</button>
+          <button class="pill" data-sfilter="muted" type="button">Muted (0)</button>
+        </div>
+
+        <div class="my-status-card-wrap">
+          <div class="my-status-card" id="myStatusCardTrigger">
+            <div class="my-status-avatar-wrap">
+              <div id="myStatusAvatarInner" class="my-status-ring-inner"></div>
+              <span class="my-status-plus">+</span>
+            </div>
+            <div class="my-status-text">
+              <strong>My Status</strong>
+              <span id="myStatusSubText">Tap to add status update</span>
+            </div>
+            <div class="my-status-actions">
+              <button id="createTextStoryBtn" class="my-status-ico-btn" type="button" title="New Text Story">✏️</button>
+              <button id="createMediaStoryBtn" class="my-status-ico-btn" type="button" title="Upload Photo/Video Story">📷</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="storiesListContainer" class="list-scroll apk-cards-scroll">
           <div class="loading-spinner-wrap"><div class="spinner"></div><span>Loading stories...</span></div>
         </div>
+
+        <button id="newStatusFabBtn" class="apk-fab-pill" type="button" title="New Status">
+          <span>📸</span>
+          <span>New Status</span>
+        </button>
       </section>
 
-      <!-- SECTION: SERVICES (সেবা কেন্দ্র — Exact Match to Screenshots 1 & 2) -->
+      <!-- SECTION: SERVICES (সেবা কেন্দ্র — Exact Match to Screenshots 4 & 5) -->
       <section id="sec-services" class="pane-section services-page-bg">
         <div class="services-scroll">
-          <!-- Sangsad Hero Banner -->
           <div class="seba-hero">
             <img src="assets/bg_sangsad_hero.jpg" alt="National Parliament" class="seba-hero-bg">
             <div class="seba-hero-overlay"></div>
@@ -286,6 +418,7 @@
                   <div class="seba-brand-en">(Chat)</div>
                 </div>
               </div>
+              <button type="button" id="sebaMenuBtn" class="seba-menu-btn" title="Services Options">⋮</button>
             </div>
             <div class="seba-hero-titles">
               <h2>⊞ সেবা কেন্দ্র</h2>
@@ -293,7 +426,6 @@
             </div>
           </div>
 
-          <!-- Overlapping Search Pill -->
           <div class="seba-search-wrap">
             <div class="seba-search-pill">
               <span>🔍</span>
@@ -301,48 +433,70 @@
             </div>
           </div>
 
-          <!-- Categorized Service Sections rendered dynamically -->
           <div id="servicesContainer" class="seba-sections"></div>
 
-          <!-- Bangladesh Flag Wave Footer -->
           <div class="bd-wave-footer">
-            <div class="bd-wave-green"></div>
-            <div class="bd-wave-red"></div>
+            <svg viewBox="0 0 400 38" preserveAspectRatio="none" style="display:block;width:100%;height:34px;">
+              <path d="M0,18 Q100,2 200,14 T400,10 L400,38 L0,38 Z" fill="#006A4E"/>
+              <path d="M0,26 Q110,14 220,24 T400,20 L400,38 L0,38 Z" fill="#E31837"/>
+            </svg>
           </div>
         </div>
       </section>
 
-      <!-- SECTION: CONTACTS -->
+      <!-- SECTION: CONTACTS (Exact Match to Screenshot 6) -->
       <section id="sec-contacts" class="pane-section">
         <header class="barta-engine-header">
           <div class="pane-title-wrap">
             <img src="assets/barta_logo_circle.svg" alt="Barta" class="header-logo">
             <div>
               <h2>Barta Engine • Contacts</h2>
-              <span id="contactsCountSub" class="sub-status">Barta Global Users Directory</span>
+              <span id="contactsCountSub" class="sub-status">Contacts &amp; phonebook</span>
             </div>
           </div>
           <div class="pane-actions">
-            <button id="syncContactsBtn" class="icon-btn" type="button" title="Refresh / Sync Users">🔄</button>
-            <button id="addContactBtn" class="icon-btn" type="button" title="Add Contact">➕</button>
-            <button id="contactsNewGroupBtn" class="icon-btn primary" type="button" title="New Group Chat">👥</button>
+            <button id="contactsTopSearchBtn" class="header-action-btn" type="button" title="Search Contacts">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            </button>
+            <button id="contactsTopBellBtn" class="header-action-btn" type="button" title="Notifications">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5a6 6 0 0 0-4-5.66V4a2 2 0 1 0-4 0v1.34A6 6 0 0 0 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+            </button>
+            <button id="contactsTopGearBtn" class="header-action-btn" type="button" title="Settings">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.47.47 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.5.5 0 0 0-.12.61l1.92 3.32c.12.22.37.3.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.47.47 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 15.6 12 3.6 3.6 0 0 1 12 15.6z"/></svg>
+            </button>
           </div>
         </header>
-        <div class="search-box-wrap">
-          <input id="contactsSearchInput" type="search" placeholder="Search name, number or Barta users..." class="search-input">
+
+        <div id="contactsSearchWrap" class="apk-search-row hidden" style="padding-top:8px;">
+          <div class="apk-search-pill">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="contactsSearchInput" type="search" placeholder="Search name, number or @username...">
+          </div>
+          <button id="syncContactsBtn" class="tune-circle-btn" type="button" title="Refresh / Sync Users">🔄</button>
         </div>
-        <div class="filter-pills" id="contactsFilterPills">
+
+        <div class="filter-pills apk-filter-pills" id="contactsFilterPills">
           <button class="pill active" data-cfilter="all" type="button">All Contacts</button>
           <button class="pill" data-cfilter="online" type="button">On Barta</button>
           <button class="pill" data-cfilter="saved" type="button">Saved</button>
+          <button class="pill" id="addContactBtn" type="button">➕ Add</button>
+          <button class="pill" id="contactsNewGroupBtn" type="button">👥 Group</button>
           <button class="pill" id="inviteFriendsPillBtn" type="button">🔗 Invite</button>
         </div>
-        <div id="contactsListContainer" class="list-scroll">
-          <div class="loading-spinner-wrap"><div class="spinner"></div><span>Loading contacts...</span></div>
+
+        <div class="contacts-stage">
+          <div id="contactsListContainer" class="list-scroll contacts-scroll-area">
+            <div class="loading-spinner-wrap"><div class="spinner"></div><span>Loading contacts...</span></div>
+          </div>
+          <div id="contactsAlphaRail" class="contacts-alpha-rail" aria-label="Alphabet Index"></div>
         </div>
+
+        <button id="contactsSearchFabBtn" class="apk-fab-circle" type="button" title="Search Contacts">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
       </section>
 
-      <!-- SECTION: PROFILE & SETTINGS (Exact Match to Screenshots 3 & 4) -->
+      <!-- SECTION: PROFILE & SETTINGS (Exact Match to Screenshots 7 & 8) -->
       <section id="sec-profile" class="pane-section">
         <header class="barta-engine-header">
           <div class="pane-title-wrap">
@@ -353,18 +507,25 @@
             </div>
           </div>
           <div class="pane-actions">
-            <button id="profileSearchBtn" class="icon-btn" title="Search">🔍</button>
-            <button id="profileBellBtn" class="icon-btn" title="Notifications">🔔</button>
-            <button id="profileGearBtn" class="icon-btn" title="Scroll to Settings">⚙️</button>
+            <button id="profileSearchBtn" class="header-action-btn" type="button" title="Search">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            </button>
+            <button id="profileBellBtn" class="header-action-btn" type="button" title="Notifications">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5a6 6 0 0 0-4-5.66V4a2 2 0 1 0-4 0v1.34A6 6 0 0 0 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+            </button>
+            <button id="profileGearBtn" class="header-action-btn" type="button" title="Scroll to Settings">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.47.47 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.5.5 0 0 0-.12.61l1.92 3.32c.12.22.37.3.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.47.47 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 15.6 12 3.6 3.6 0 0 1 12 15.6z"/></svg>
+            </button>
           </div>
         </header>
 
         <div class="list-scroll profile-apk-scroll">
-          <!-- Top Profile Card -->
+          <!-- Profile Hero Section (Clean Dark Canvas matching Screenshots 7 & 8) -->
           <div class="profile-apk-top">
             <div class="profile-top-actions">
-              <button type="button" class="circle-soft-btn" id="profileQrTopBtn" title="View QR Pass">📱</button>
-              <button type="button" class="circle-soft-btn" id="profileEditTopBtn" title="Edit Profile">✏️</button>
+              <button type="button" class="circle-soft-btn qr" id="profileQrTopBtn" title="View QR Pass">⊞</button>
+              <span class="profile-top-title">Profile</span>
+              <button type="button" class="circle-soft-btn edit" id="profileEditTopBtn" title="Edit Profile">✏️</button>
             </div>
 
             <div class="profile-avatar-ring-wrap">
@@ -375,7 +536,7 @@
             </div>
 
             <h2 id="myProfileNameDisplay" class="profile-apk-name">Barta User</h2>
-            <div class="profile-apk-online"><span class="dot-green"></span> Online</div>
+            <div class="profile-apk-online" id="profileOnlinePill"><span class="dot-green"></span> Online</div>
             <p id="myProfileBioDisplay" class="profile-apk-bio">Hey there! I am using Barta Chat.</p>
 
             <div class="profile-cta-row">
@@ -434,26 +595,56 @@
             </div>
           </div>
 
-          <!-- Settings List Card -->
+          <!-- Quick Availability Status Chips (Screenshot 8) -->
+          <div class="availability-pills-row" id="availabilityRow">
+            <button type="button" class="avail-pill active" data-avail="online" data-dot="#22C55E">
+              <span class="avail-dot" style="background:#3B82F6;"></span> Available
+            </button>
+            <button type="button" class="avail-pill" data-avail="busy" data-dot="#F59E0B">
+              <span class="avail-dot" style="background:#F59E0B;"></span> Busy
+            </button>
+            <button type="button" class="avail-pill" data-avail="dnd" data-dot="#EF4444">
+              <span class="avail-dot" style="background:#EF4444;"></span> Away
+            </button>
+          </div>
+
+          <!-- Personal Information Card (Screenshot 8) -->
+          <div class="settings-apk-card" id="personalInfoCard">
+            <button type="button" class="settings-link-row" id="personalInfoRowBtn">
+              <div class="settings-row-left">
+                <div class="settings-ico">👤</div>
+                <div><strong>Personal Information</strong><div class="muted-text" id="piNameHandle">Barta User • @barta</div></div>
+              </div>
+              <span>›</span>
+            </button>
+            <button type="button" class="settings-link-row" id="personalPhoneRowBtn">
+              <div class="settings-row-left">
+                <div class="settings-ico">📞</div>
+                <div><strong>Phone Number</strong><div class="muted-text" id="piPhoneText">Tap to add phone</div></div>
+              </div>
+              <span>›</span>
+            </button>
+            <button type="button" class="settings-link-row" id="accountSettingsBtn" data-setting-kw="account email phone username qr password google">
+              <div class="settings-row-left">
+                <div class="settings-ico">✉️</div>
+                <div><strong>Email Address</strong><div class="muted-text" id="piEmailText">user@gmail.com</div></div>
+              </div>
+              <span>›</span>
+            </button>
+          </div>
+
+          <!-- Settings List Card (Screenshot 8) -->
           <div id="profileSettingsSection" class="settings-apk-card">
             <div class="settings-search-wrap">
               <input id="settingsSearchInput" type="search" placeholder="Search settings, privacy, storage..." class="search-input">
             </div>
-
-            <button type="button" class="settings-link-row" id="accountSettingsBtn" data-setting-kw="account email phone username qr password google">
-              <div class="settings-row-left">
-                <div class="settings-ico">👤</div>
-                <div><strong>Account Settings</strong><div class="muted-text">Manage your profile details, handle &amp; contact info</div></div>
-              </div>
-              <span>›</span>
-            </button>
 
             <div class="settings-row-apk" data-setting-kw="appearance theme dark light system accent color">
               <div class="settings-row-left">
                 <div class="settings-ico">🌙</div>
                 <div>
                   <strong>Appearance &amp; Theme</strong>
-                  <div class="muted-text">Customize app theme and color palette</div>
+                  <div class="muted-text">Choose dark or light theme</div>
                 </div>
               </div>
               <input id="darkModeToggle" type="checkbox" class="switch-input">
@@ -472,6 +663,17 @@
               <button type="button" class="accent-pill" data-accent="sand">Warm Sand</button>
             </div>
 
+            <div class="settings-row-apk" data-setting-kw="push notifications alerts sound vibration">
+              <div class="settings-row-left">
+                <div class="settings-ico">🔔</div>
+                <div>
+                  <strong>Push Notifications</strong>
+                  <div class="muted-text">Message, group &amp; call alerts</div>
+                </div>
+              </div>
+              <input id="pushNotifToggle" type="checkbox" checked class="switch-input">
+            </div>
+
             <button type="button" class="settings-link-row" id="appLanguageBtn" data-setting-kw="language bangla english hindi arabic spanish french german urdu">
               <div class="settings-row-left">
                 <div class="settings-ico">🌐</div>
@@ -488,17 +690,6 @@
               <span>›</span>
             </button>
 
-            <div class="settings-row-apk" data-setting-kw="push notifications alerts sound vibration">
-              <div class="settings-row-left">
-                <div class="settings-ico">🔔</div>
-                <div>
-                  <strong>Push Notifications</strong>
-                  <div class="muted-text">Master toggle for message, group &amp; status alerts</div>
-                </div>
-              </div>
-              <input id="pushNotifToggle" type="checkbox" checked class="switch-input">
-            </div>
-
             <button type="button" class="settings-link-row" id="notifPrefsBtn" data-setting-kw="notifications alerts sound vibration previews mentions reactions">
               <div class="settings-row-left">
                 <div class="settings-ico">🔕</div>
@@ -510,7 +701,7 @@
             <button type="button" class="settings-link-row" id="privacyBtn" data-setting-kw="privacy last seen profile photo status blocked read receipts group invite">
               <div class="settings-row-left">
                 <div class="settings-ico">🔒</div>
-                <div><strong>Privacy Settings</strong><div class="muted-text">Last seen, profile photo, status &amp; blocked contacts</div></div>
+                <div><strong>Privacy</strong><div class="muted-text">Last seen, profile photo, blocked contacts...</div></div>
               </div>
               <span>›</span>
             </button>
@@ -526,7 +717,7 @@
             <button type="button" class="settings-link-row" id="configurePinBtn" data-setting-kw="security encryption app lock pin 2fa two-step verification sessions">
               <div class="settings-row-left">
                 <div class="settings-ico">🛡️</div>
-                <div><strong>Security &amp; Encryption</strong><div class="muted-text" id="pinStatusLabel">App Lock PIN: Disabled • 2FA &amp; Sessions</div></div>
+                <div><strong>Security &amp; Encryption</strong><div class="muted-text" id="pinStatusLabel">End-to-end encryption &amp; security alerts</div></div>
               </div>
               <span>›</span>
             </button>
@@ -534,7 +725,7 @@
             <button type="button" class="settings-link-row" id="storageDataBtn" data-setting-kw="storage data cache auto download wifi cellular network">
               <div class="settings-row-left">
                 <div class="settings-ico">🗄️</div>
-                <div><strong>Storage &amp; Data</strong><div class="muted-text">App storage breakdown, cache &amp; auto-download</div></div>
+                <div><strong>Storage &amp; Data</strong><div class="muted-text">Network usage, auto-download prefer...</div></div>
               </div>
               <span>›</span>
             </button>
@@ -542,7 +733,7 @@
             <button type="button" class="settings-link-row" id="helpSupportBtn" data-setting-kw="help support faq contact privacy policy terms legal">
               <div class="settings-row-left">
                 <div class="settings-ico">❓</div>
-                <div><strong>Help &amp; Support</strong><div class="muted-text">Help center, FAQ, privacy policy &amp; contact us</div></div>
+                <div><strong>Help &amp; Support</strong><div class="muted-text">Help center, privacy policy, contact us</div></div>
               </div>
               <span>›</span>
             </button>
@@ -558,7 +749,7 @@
             <button type="button" class="settings-link-row" id="aboutBartaBtn" data-setting-kw="about barta version 2.5.0 licenses engine">
               <div class="settings-row-left">
                 <div class="settings-ico">ℹ️</div>
-                <div><strong>About Barta</strong><div class="muted-text">v2.5.0 Premium • End-to-End Encrypted</div></div>
+                <div><strong>About Barta</strong><div class="muted-text">Version 2.5.0 • End-to-End Encrypted</div></div>
               </div>
               <span>›</span>
             </button>
@@ -566,10 +757,12 @@
 
           <button id="logoutBtn" type="button" class="btn-logout-apk">↪ Log Out</button>
         </div>
+
+        <button id="profileQuickEditFab" class="apk-fab-circle" type="button" title="Edit Profile">✏️</button>
       </section>
     </aside>
 
-    <!-- Right Pane: Active Chat Room -->
+    <!-- Right Pane: Active Chat Room (Exact Match to Screenshot 2) -->
     <main id="chatRoomPane" class="chat-room-pane">
       <div id="emptyRoomState" class="empty-room-state">
         <img src="assets/barta_logo_circle.svg" alt="Barta" class="empty-room-logo">
@@ -580,23 +773,50 @@
       <div id="activeRoom" class="active-room hidden">
         <header class="room-header">
           <div class="room-header-left">
-            <button id="backToListBtn" class="icon-btn mobile-only" type="button" title="Back">←</button>
-            <div id="roomAvatarWrap" class="avatar-circle">B</div>
+            <button id="backToListBtn" class="header-action-btn mobile-only" type="button" title="Back">←</button>
+            <div class="room-avatar-holder">
+              <div id="roomAvatarWrap" class="avatar-circle">B</div>
+              <span id="roomHeaderOnlineDot" class="room-online-dot hidden"></span>
+            </div>
             <div class="room-title-meta" id="roomHeaderInfoTrigger">
               <h3 id="roomTitle">Chat</h3>
               <span id="roomSubtitle" class="room-subtitle">Online</span>
             </div>
           </div>
           <div class="room-header-actions">
-            <button id="roomTranslateBtn" class="icon-btn" type="button" title="Chat Translation">🌐</button>
-            <button id="roomPinBtn" class="icon-btn" type="button" title="Pin / Unpin">📌</button>
-            <button id="roomMuteBtn" class="icon-btn" type="button" title="Mute / Unmute">🔔</button>
-            <button id="roomExportBtn" class="icon-btn" type="button" title="Export Chat">⬇</button>
-            <button id="roomInfoBtn" class="icon-btn" type="button" title="Info / Group">ℹ️</button>
+            <button id="roomMsgSearchBtn" class="header-action-btn" type="button" title="Search Messages">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            </button>
+            <button id="roomMoreMenuBtn" class="header-action-btn" type="button" title="Chat Actions &amp; Info">⋮</button>
           </div>
         </header>
 
+        <!-- Hidden button bridges preserving direct triggers for barta-features/app.js -->
+        <div class="hidden">
+          <button id="roomTranslateBtn" type="button"></button>
+          <button id="roomPinBtn" type="button"></button>
+          <button id="roomMuteBtn" type="button"></button>
+          <button id="roomExportBtn" type="button"></button>
+          <button id="roomInfoBtn" type="button"></button>
+        </div>
+
+        <div id="roomSearchBar" class="room-search-bar hidden">
+          <input id="roomSearchInput" type="search" placeholder="Search messages in this chat..." class="search-input">
+          <button id="closeRoomSearchBtn" type="button" class="icon-btn">&times;</button>
+        </div>
+
         <div id="messagesList" class="messages-list"></div>
+
+        <!-- Smart Quick Replies Row (Screenshot 2) -->
+        <div id="smartReplyBar" class="smart-reply-bar">
+          <button type="button" class="smart-chip" data-reply="Sounds good! 👍">Sounds good! 👍</button>
+          <button type="button" class="smart-chip" data-reply="Thanks for updating">Thanks for updating</button>
+          <button type="button" class="smart-chip" data-reply="I'll review it soon">I'll review it soon</button>
+          <button type="button" class="smart-chip" data-reply="ঠিক আছে 👍">ঠিক আছে 👍</button>
+        </div>
+
+        <!-- Emoji Picker Popover -->
+        <div id="emojiPickerPopover" class="emoji-picker-popover hidden"></div>
 
         <div id="replyBar" class="reply-bar hidden">
           <div class="reply-bar-text">
@@ -614,18 +834,21 @@
         </div>
 
         <footer class="room-composer">
-          <label for="mediaUploadInput" class="icon-btn" title="Attach Photo, Video, Audio, or File">📎</label>
-          <input id="mediaUploadInput" type="file" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip" class="hidden">
-          <button id="recordVoiceBtn" class="icon-btn" type="button" title="Record Voice Note">🎤</button>
-          <button id="voiceToTextBtn" class="icon-btn" type="button" title="Speech to Text (English / বাংলা / हिन्दी)">🗣️</button>
-          <select id="voiceLangSelect" class="voice-lang-select" title="Speech Recognition Language">
-            <option value="bn-BD">বাং</option>
-            <option value="hi-IN">हिन्दी</option>
-            <option value="en-US">EN</option>
-          </select>
           <form id="messageForm" class="composer-form">
-            <input id="messageInput" type="text" placeholder="Type or speak a message..." autocomplete="off">
-            <button type="submit" class="btn-send-circle" title="Send">➤</button>
+            <div class="composer-pill">
+              <button id="emojiToggleBtn" type="button" class="composer-ico-btn" title="Emojis">😊</button>
+              <label for="mediaUploadInput" class="composer-ico-btn" title="Attach Photo, Video, Audio, or File">📎</label>
+              <input id="mediaUploadInput" type="file" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip" class="hidden">
+              <input id="messageInput" type="text" placeholder="Type a message..." autocomplete="off">
+              <select id="voiceLangSelect" class="voice-lang-select" title="Speech Language">
+                <option value="bn-BD">বাং</option>
+                <option value="hi-IN">हि</option>
+                <option value="en-US">EN</option>
+              </select>
+              <button id="voiceToTextBtn" type="button" class="composer-ico-btn" title="Speech to Text">🗣️</button>
+            </div>
+            <button id="recordVoiceBtn" type="button" class="btn-mic-send-circle" title="Record Voice Note">🎤</button>
+            <button id="sendTextBtn" type="submit" class="btn-mic-send-circle hidden" title="Send">➤</button>
           </form>
         </footer>
       </div>
@@ -803,12 +1026,12 @@
     <button type="button" data-emoji="🙏">🙏</button>
   </div>
 
-  <!-- Universal Feature Detail Modal (Settings, Contact Info, AI Summary, Translation, PIN Lock) -->
+  <!-- Universal Feature Detail Modal -->
   <div id="featureDetailModal" class="modal-backdrop hidden">
-    <div class="modal-card" style="max-width: 520px; width: 94%;">
+    <div class="modal-box" style="max-width: 500px; width: 94%;">
       <div class="modal-head">
         <h3 id="featureModalTitle">Details</h3>
-        <button id="featureModalCloseBtn" type="button" class="icon-btn">&times;</button>
+        <button id="featureModalCloseBtn" type="button" class="modal-close">&times;</button>
       </div>
       <div id="featureModalBody" class="feature-modal-body"></div>
     </div>

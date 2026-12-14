@@ -405,6 +405,19 @@ export async function leaveGroup(channelId, uid) {
   });
 }
 
+export async function joinGroupByCode(code, uid) {
+  const clean = (code || '').trim().replace(/^barta:\/\/group\//i, '').toUpperCase();
+  if (!clean) throw new Error('Enter a valid invite code');
+  const q = query(collection(db, 'channels'), where('inviteCode', '==', clean));
+  const snap = await getDocs(q);
+  if (snap.empty) throw new Error(`No group found for invite code "${clean}"`);
+  const d = snap.docs[0];
+  await updateDoc(doc(db, 'channels', d.id), {
+    participantIds: arrayUnion(uid)
+  });
+  return { id: d.id, ...d.data() };
+}
+
 export async function deleteChannel(channelId) {
   await deleteDoc(doc(db, 'channels', channelId));
 }

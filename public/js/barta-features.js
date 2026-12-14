@@ -344,7 +344,7 @@ export function openSecurityModal(ctx) {
     </div>
     <div class="fmodal-section">
       <label class="fmodal-label">Active Saved Sessions</label>
-      <div class="fmodal-row"><span>🌐 This Web Browser</span><span style="color:var(--accent);">Active Now</span></div>
+      <div class="fmodal-row"><span>🌐 This Web Browser</span><span style="color:var(--barta-emerald);">Active Now</span></div>
     </div>
   `);
   body?.querySelector('#fmSavePinBtn')?.addEventListener('click', () => {

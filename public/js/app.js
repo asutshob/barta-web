@@ -1,4 +1,4 @@
-// Barta (Chat) Web Application Controller — Synced with Barta(chat)-1.apk
+// Barta (Chat) Web Application Controller — 1:1 Android APK UI & Feature Parity
 import { auth, onAuthStateChanged } from './firebase-config.js';
 import {
   loginWithGoogle,
@@ -18,6 +18,7 @@ import {
   updateChannelFields,
   addGroupMembers,
   leaveGroup,
+  joinGroupByCode,
   deleteChannel,
   toggleBlockUser,
   toggleSavedContact,
@@ -65,7 +66,9 @@ import {
   let activeChannelId = null;
   let activeMessages = [];
   let allStories = [];
+  let latestBroadcasts = [];
   let chatFilter = 'all';
+  let statusFilter = 'all';
   let contactsFilter = 'all';
   let replyingTo = null;
   let pendingStoryFile = null;
@@ -75,6 +78,7 @@ import {
   let recordTimerInterval = null;
   let recordSeconds = 0;
   let typingTimeout = null;
+  let activeAudioPlayer = null;
 
   let svGroup = null;
   let svIndex = 0;
@@ -126,8 +130,8 @@ import {
   // Chats & Groups
   const headerOnlineCount = document.getElementById('headerOnlineCount');
   const chatSearchInput = document.getElementById('chatSearchInput');
-  const filterPills = document.querySelectorAll('.pill');
-  const miniStoriesStrip = document.getElementById('miniStoriesStrip');
+  const activeNowStrip = document.getElementById('activeNowStrip');
+  const activeNowCountText = document.getElementById('activeNowCountText');
   const chatListContainer = document.getElementById('chatListContainer');
   const newChatBtn = document.getElementById('newChatBtn');
 
@@ -140,14 +144,22 @@ import {
   const activeRoom = document.getElementById('activeRoom');
   const backToListBtn = document.getElementById('backToListBtn');
   const roomAvatarWrap = document.getElementById('roomAvatarWrap');
+  const roomHeaderOnlineDot = document.getElementById('roomHeaderOnlineDot');
   const roomTitle = document.getElementById('roomTitle');
   const roomSubtitle = document.getElementById('roomSubtitle');
   const roomHeaderInfoTrigger = document.getElementById('roomHeaderInfoTrigger');
+  const roomMsgSearchBtn = document.getElementById('roomMsgSearchBtn');
+  const roomMoreMenuBtn = document.getElementById('roomMoreMenuBtn');
+  const roomSearchBar = document.getElementById('roomSearchBar');
+  const roomSearchInput = document.getElementById('roomSearchInput');
+  const closeRoomSearchBtn = document.getElementById('closeRoomSearchBtn');
   const roomPinBtn = document.getElementById('roomPinBtn');
   const roomMuteBtn = document.getElementById('roomMuteBtn');
   const roomExportBtn = document.getElementById('roomExportBtn');
   const roomInfoBtn = document.getElementById('roomInfoBtn');
   const messagesList = document.getElementById('messagesList');
+  const emojiToggleBtn = document.getElementById('emojiToggleBtn');
+  const emojiPickerPopover = document.getElementById('emojiPickerPopover');
   const replyBar = document.getElementById('replyBar');
   const replyPreviewText = document.getElementById('replyPreviewText');
   const cancelReplyBtn = document.getElementById('cancelReplyBtn');
@@ -157,15 +169,22 @@ import {
   const cancelVoiceBtn = document.getElementById('cancelVoiceBtn');
   const mediaUploadInput = document.getElementById('mediaUploadInput');
   const recordVoiceBtn = document.getElementById('recordVoiceBtn');
+  const sendTextBtn = document.getElementById('sendTextBtn');
   const voiceToTextBtn = document.getElementById('voiceToTextBtn');
   const voiceLangSelect = document.getElementById('voiceLangSelect');
   const messageForm = document.getElementById('messageForm');
   const messageInput = document.getElementById('messageInput');
 
   // Stories
+  const statusSearchWrap = document.getElementById('statusSearchWrap');
+  const statusSearchInput = document.getElementById('statusSearchInput');
+  const myStatusCardTrigger = document.getElementById('myStatusCardTrigger');
+  const myStatusAvatarInner = document.getElementById('myStatusAvatarInner');
+  const myStatusSubText = document.getElementById('myStatusSubText');
   const storiesListContainer = document.getElementById('storiesListContainer');
   const createTextStoryBtn = document.getElementById('createTextStoryBtn');
   const createMediaStoryBtn = document.getElementById('createMediaStoryBtn');
+  const newStatusFabBtn = document.getElementById('newStatusFabBtn');
   const textStoryModal = document.getElementById('textStoryModal');
   const textStoryForm = document.getElementById('textStoryForm');
   const storyColorPreview = document.getElementById('storyColorPreview');
@@ -195,14 +214,17 @@ import {
   // Services & Contacts
   const servicesSearchInput = document.getElementById('servicesSearchInput');
   const servicesContainer = document.getElementById('servicesContainer');
+  const contactsSearchWrap = document.getElementById('contactsSearchWrap');
   const contactsSearchInput = document.getElementById('contactsSearchInput');
   const contactsListContainer = document.getElementById('contactsListContainer');
+  const contactsAlphaRail = document.getElementById('contactsAlphaRail');
 
   // Profile & Settings
   const myProfileAvatar = document.getElementById('myProfileAvatar');
   const myProfileInitial = document.getElementById('myProfileInitial');
   const myProfileNameDisplay = document.getElementById('myProfileNameDisplay');
   const myProfileBioDisplay = document.getElementById('myProfileBioDisplay');
+  const profileOnlinePill = document.getElementById('profileOnlinePill');
   const avatarFileInput = document.getElementById('avatarFileInput');
   const statContactsCount = document.getElementById('statContactsCount');
   const statChatsCount = document.getElementById('statChatsCount');
@@ -210,6 +232,9 @@ import {
   const idCardName = document.getElementById('idCardName');
   const idCardCode = document.getElementById('idCardCode');
   const idCardJoined = document.getElementById('idCardJoined');
+  const piNameHandle = document.getElementById('piNameHandle');
+  const piPhoneText = document.getElementById('piPhoneText');
+  const piEmailText = document.getElementById('piEmailText');
   const copyBartaIdBtn = document.getElementById('copyBartaIdBtn');
   const idCardScanBox = document.getElementById('idCardScanBox');
   const viewQrPassBtn = document.getElementById('viewQrPassBtn');
@@ -221,6 +246,7 @@ import {
   const openEditProfileModalBtn = document.getElementById('openEditProfileModalBtn');
   const shareProfileBtn = document.getElementById('shareProfileBtn');
   const profileGearBtn = document.getElementById('profileGearBtn');
+  const profileQuickEditFab = document.getElementById('profileQuickEditFab');
   const profileSettingsSection = document.getElementById('profileSettingsSection');
 
   const editProfileModal = document.getElementById('editProfileModal');
@@ -254,10 +280,10 @@ import {
   const infoModalBody = document.getElementById('infoModalBody');
   const reactionPicker = document.getElementById('reactionPicker');
 
-  // --- Services Data (Exact Match to Screenshots 1 & 2) ---
+  // --- Services Data (Exact Match to Screenshots 4 & 5) ---
   const GOVT_SERVICES = [
     { title: 'ভূমি সেবা', sub: 'জমি সংক্রান্ত সেবা', img: 'assets/logo_bd_govt.jpg', url: 'https://land.gov.bd' },
-    { title: '৩৩৩', sub: 'নাগরিক সেবা', badgeText: '333 📞', url: 'tel:333' },
+    { title: '৩৩৩', sub: 'নাগরিক সেবা', badgeText: '333', url: 'tel:333' },
     { title: 'NCTB', sub: 'শিক্ষা পোর্টাল', img: 'assets/logo_nctb.jpg', url: 'https://nctb.gov.bd' }
   ];
 
@@ -277,9 +303,17 @@ import {
     { numBn: '১০৯৮', num: '1098', label: 'শিশু সহায়তা হেল্পলাইন' }
   ];
 
+  const EMOJI_LIST = [
+    '😀', '😂', '😍', '🥰', '👍', '❤️', '🔥',
+    '🎉', '😭', '🙏', '👏', '👀', '🤔', '😎',
+    '✨', '🙌', '💯', '✅', '🥳', '🤝', '📞',
+    '📍', '🇧🇩', '🚀', '💬', '🎤', '📝', '🔒'
+  ];
+
   // --- Init ---
   function init() {
     initThemeAndPin();
+    initEmojiPicker();
     renderServices();
     bindAuthListeners();
     bindAppListeners();
@@ -317,6 +351,9 @@ import {
     document.querySelectorAll('.theme-seg').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.theme === mode);
     });
+    document.querySelectorAll('.theme-sun-ico').forEach(el => {
+      el.textContent = useDark ? '☀️' : '🌙';
+    });
     localStorage.setItem('barta_theme_mode', mode);
   }
 
@@ -325,7 +362,7 @@ import {
     applyThemeMode(mode);
 
     const savedPin = localStorage.getItem('barta_app_pin');
-    pinStatusLabel.textContent = savedPin ? 'App Lock PIN: Enabled' : 'App Lock PIN: Disabled';
+    pinStatusLabel.textContent = savedPin ? 'App Lock PIN: Enabled • 2FA & Sessions' : 'End-to-end encryption & security alerts';
     if (savedPin) {
       pinLockOverlay.classList.remove('hidden');
     }
@@ -334,6 +371,26 @@ import {
     if (bioStatusLabel) {
       bioStatusLabel.textContent = bioVault ? 'Enabled on this device (Tap to disable)' : 'Not set up on this device';
     }
+  }
+
+  function initEmojiPicker() {
+    if (!emojiPickerPopover) return;
+    emojiPickerPopover.innerHTML = EMOJI_LIST.map(em => `<button type="button" data-em="${em}">${em}</button>`).join('');
+    emojiPickerPopover.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', ev => {
+        ev.stopPropagation();
+        messageInput.value += btn.dataset.em;
+        updateMicOrSendButton();
+        emojiPickerPopover.classList.add('hidden');
+        messageInput.focus();
+      });
+    });
+  }
+
+  function updateMicOrSendButton() {
+    const hasText = messageInput.value.trim().length > 0;
+    recordVoiceBtn.classList.toggle('hidden', hasText);
+    sendTextBtn.classList.toggle('hidden', !hasText);
   }
 
   function bytesToB64Url(bytes) {
@@ -373,17 +430,12 @@ import {
           displayName: currentUser.displayName || 'Barta User'
         },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-        authenticatorSelection: {
-          authenticatorAttachment: 'platform',
-          userVerification: 'required'
-        },
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
         timeout: 60000
       }
     });
 
-    if (!cred || !cred.rawId) {
-      throw new Error('Biometric enrollment cancelled.');
-    }
+    if (!cred || !cred.rawId) throw new Error('Biometric enrollment cancelled.');
 
     const pending = sessionStorage.getItem('barta_bio_pending');
     const vault = {
@@ -407,16 +459,12 @@ import {
       showToast('Biometrics requires HTTPS in Chrome or Safari.', 'error');
       return;
     }
-
     let vault;
-    try {
-      vault = JSON.parse(raw);
-    } catch (e) {
+    try { vault = JSON.parse(raw); } catch {
       localStorage.removeItem('barta_bio_vault');
       showToast('Biometric data reset. Please sign in and re-enable.', 'error');
       return;
     }
-
     try {
       const challenge = crypto.getRandomValues(new Uint8Array(32));
       const assertion = await navigator.credentials.get({
@@ -428,7 +476,6 @@ import {
         }
       });
       if (!assertion) throw new Error('Verification failed');
-
       if (vault.pendingAuth) {
         const { email, pwd } = JSON.parse(decodeURIComponent(escape(atob(vault.pendingAuth))));
         await loginWithEmail(email, pwd);
@@ -466,9 +513,11 @@ import {
     unsubUsers = listenAllUsers(users => {
       allUsers = users;
       usersMap = new Map(users.map(u => [u.id, u]));
-      const onlineCnt = users.filter(u => u.isOnline).length;
-      headerOnlineCount.textContent = `${users.length} users • ${onlineCnt} online`;
-      statContactsCount.textContent = String(Math.max(0, users.length - 1));
+      const peers = users.filter(u => u.id !== currentUser?.id);
+      const onlinePeers = peers.filter(u => u.isOnline);
+      headerOnlineCount.textContent = `${users.length} users • ${onlinePeers.length} online`;
+      statContactsCount.textContent = String(peers.length);
+      renderActiveNow();
       renderContacts();
       renderChatList();
       if (activeChannelId) updateRoomHeader();
@@ -490,6 +539,7 @@ import {
     });
 
     unsubBroadcasts = listenBroadcasts(items => {
+      latestBroadcasts = items || [];
       if (items.length > 0 && items[0].message) {
         broadcastText.textContent = `📢 ${items[0].title ? items[0].title + ': ' : ''}${items[0].message}`;
         broadcastBanner.classList.remove('hidden');
@@ -506,7 +556,6 @@ import {
 
   // --- Auth Listeners ---
   function bindAuthListeners() {
-    // Hanging lamp toggle
     const toggleLamp = () => {
       const isOn = authScreen.classList.toggle('lamp-on');
       authScreen.classList.toggle('lamp-off', !isOn);
@@ -515,7 +564,6 @@ import {
     lampCordBtn.addEventListener('click', toggleLamp);
     lampHintPill.addEventListener('click', toggleLamp);
 
-    // Language toggle (English / বাংলা)
     document.querySelectorAll('.lang-opt').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.lang-opt').forEach(b => b.classList.remove('active'));
@@ -626,6 +674,25 @@ import {
     authError.classList.remove('hidden');
   }
 
+  function switchToSection(sec) {
+    navBtns.forEach(b => b.classList.toggle('active', b.dataset.section === sec));
+    paneSections.forEach(p => p.classList.toggle('active', p.id === `sec-${sec}`));
+    mainApp.classList.remove('room-open');
+  }
+
+  function openNotificationsOverview() {
+    infoModalTitle.textContent = 'Notifications & Announcements';
+    const itemsHtml = latestBroadcasts.length
+      ? latestBroadcasts.map(b => `<div class="fmodal-section"><strong>${escapeHtml(b.title || 'Barta System')}</strong><p class="muted-text" style="margin-top:4px;">${escapeHtml(b.message || '')}</p></div>`).join('')
+      : '<div class="fmodal-section"><div class="muted-text">All message, group and status alerts are up to date.</div></div>';
+    infoModalBody.innerHTML = `${itemsHtml}<button type="button" id="openNotifSettingsShortcut" class="btn-primary-sm full-width">Notification Preferences</button>`;
+    infoModalBody.querySelector('#openNotifSettingsShortcut')?.addEventListener('click', () => {
+      roomInfoModal.classList.add('hidden');
+      openNotifPrefsModal(getFeatureCtx());
+    });
+    roomInfoModal.classList.remove('hidden');
+  }
+
   // --- App Listeners ---
   function bindAppListeners() {
     pinUnlockBtn.addEventListener('click', () => {
@@ -639,28 +706,186 @@ import {
     });
 
     navBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        const sec = btn.dataset.section;
-        navBtns.forEach(b => b.classList.remove('active'));
-        paneSections.forEach(p => p.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById(`sec-${sec}`).classList.add('active');
-        mainApp.classList.remove('room-open');
-      });
+      btn.addEventListener('click', () => switchToSection(btn.dataset.section));
     });
 
     dismissBroadcastBtn.addEventListener('click', () => broadcastBanner.classList.add('hidden'));
 
+    // Header actions across sections
+    const jumpToSettings = () => {
+      switchToSection('profile');
+      setTimeout(() => profileSettingsSection.scrollIntoView({ behavior: 'smooth' }), 60);
+    };
+    document.getElementById('chatsTopSearchBtn')?.addEventListener('click', () => chatSearchInput.focus());
+    document.getElementById('chatsTopBellBtn')?.addEventListener('click', openNotificationsOverview);
+    document.getElementById('chatsTopGearBtn')?.addEventListener('click', jumpToSettings);
+
+    document.getElementById('groupsTopSearchBtn')?.addEventListener('click', () => groupSearchInput.focus());
+    document.getElementById('groupsTopBellBtn')?.addEventListener('click', openNotificationsOverview);
+    document.getElementById('groupsTopGearBtn')?.addEventListener('click', jumpToSettings);
+
+    document.getElementById('statusSearchBtn')?.addEventListener('click', () => {
+      statusSearchWrap.classList.toggle('hidden');
+      if (!statusSearchWrap.classList.contains('hidden')) statusSearchInput.focus();
+    });
+    document.getElementById('statusPrivacyBtn')?.addEventListener('click', () => openPrivacySettingsModal(getFeatureCtx()));
+    document.getElementById('statusBellBtn')?.addEventListener('click', openNotificationsOverview);
+    document.getElementById('statusGearBtn')?.addEventListener('click', jumpToSettings);
+
+    document.getElementById('contactsTopSearchBtn')?.addEventListener('click', () => {
+      contactsSearchWrap.classList.toggle('hidden');
+      if (!contactsSearchWrap.classList.contains('hidden')) contactsSearchInput.focus();
+    });
+    document.getElementById('contactsSearchFabBtn')?.addEventListener('click', () => {
+      contactsSearchWrap.classList.remove('hidden');
+      contactsSearchInput.focus();
+    });
+    document.getElementById('contactsTopBellBtn')?.addEventListener('click', openNotificationsOverview);
+    document.getElementById('contactsTopGearBtn')?.addEventListener('click', jumpToSettings);
+
+    // Hero Sun/Moon Theme Toggles (Screenshots 1 & 3)
+    const toggleDayNight = () => {
+      const next = document.body.classList.contains('dark') ? 'light' : 'dark';
+      applyThemeMode(next);
+      showToast(next === 'dark' ? 'Dark theme active 🌙' : 'Light theme active ☀️');
+    };
+    document.getElementById('chatsThemeToggleBtn')?.addEventListener('click', toggleDayNight);
+    document.getElementById('statusThemeToggleBtn')?.addEventListener('click', toggleDayNight);
+
+    // Chats Filters (scoped cleanly to #sec-chats!)
     chatSearchInput.addEventListener('input', renderChatList);
     groupSearchInput.addEventListener('input', renderGroupsList);
+    statusSearchInput?.addEventListener('input', renderStories);
     servicesSearchInput.addEventListener('input', renderServices);
 
-    filterPills.forEach(p => {
+    const chatsFilterEls = document.querySelectorAll('#sec-chats .apk-filter-pills .pill');
+    chatsFilterEls.forEach(p => {
       p.addEventListener('click', () => {
-        filterPills.forEach(x => x.classList.remove('active'));
+        chatsFilterEls.forEach(x => x.classList.remove('active'));
         p.classList.add('active');
         chatFilter = p.dataset.filter;
         renderChatList();
+      });
+    });
+
+    document.getElementById('chatsFilterTuneBtn')?.addEventListener('click', () => {
+      const modal = document.getElementById('featureDetailModal');
+      document.getElementById('featureModalTitle').textContent = 'Filter Conversations';
+      const bodyEl = document.getElementById('featureModalBody');
+      const opts = [
+        ['all', '⊞ # All Conversations'],
+        ['unread', '💬 Unread Messages'],
+        ['favorites', '★ Favorite Chats'],
+        ['groups', '👥 Groups Only'],
+        ['pinned', '📌 Pinned Chats'],
+        ['archived', '📥 Archived Chats'],
+        ['locked', '🔒 Locked Chats']
+      ];
+      bodyEl.innerHTML = `<div class="fmodal-list">${opts.map(([k, lbl]) => `
+        <button type="button" class="fmodal-choice ${chatFilter === k ? 'active' : ''}" data-pick-filter="${k}">
+          <span>${lbl}</span><span>${chatFilter === k ? '✓' : '›'}</span>
+        </button>
+      `).join('')}</div>`;
+      modal.classList.remove('hidden');
+      bodyEl.querySelectorAll('[data-pick-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          chatFilter = btn.dataset.pickFilter;
+          chatsFilterEls.forEach(x => x.classList.toggle('active', x.dataset.filter === chatFilter));
+          renderChatList();
+          closeFeatureModal();
+        });
+      });
+    });
+
+    document.getElementById('refreshChatsBtn')?.addEventListener('click', () => {
+      renderActiveNow();
+      renderChatList();
+      showToast('Chats synced!', 'success');
+    });
+
+    document.getElementById('joinGroupCodeBtn')?.addEventListener('click', () => {
+      const modal = document.getElementById('featureDetailModal');
+      document.getElementById('featureModalTitle').textContent = 'Join Group via Invite Code';
+      const bodyEl = document.getElementById('featureModalBody');
+      bodyEl.innerHTML = `
+        <p class="muted-text" style="margin-bottom:10px;">Paste a Barta group invite code (or barta://group/CODE link):</p>
+        <input id="joinCodeInput" type="text" class="search-input" placeholder="e.g. A1B2C3D4" style="margin-bottom:12px;">
+        <div class="fmodal-actions">
+          <button type="button" id="joinCodeOkBtn" class="btn-primary-sm">Join Group</button>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+      bodyEl.querySelector('#joinCodeOkBtn')?.addEventListener('click', async () => {
+        const val = bodyEl.querySelector('#joinCodeInput').value;
+        try {
+          const grp = await joinGroupByCode(val, currentUser.id);
+          closeFeatureModal();
+          openChannelRoom(grp.id);
+          showToast(`Joined group "${grp.name}"!`, 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+    });
+
+    // Status Filter Pills
+    const statusFilterEls = document.querySelectorAll('#statusFilterPills .pill');
+    statusFilterEls.forEach(p => {
+      p.addEventListener('click', () => {
+        statusFilterEls.forEach(x => x.classList.remove('active'));
+        p.classList.add('active');
+        statusFilter = p.dataset.sfilter;
+        renderStories();
+      });
+    });
+
+    myStatusCardTrigger?.addEventListener('click', e => {
+      if (e.target.closest('.my-status-actions')) return;
+      const mine = allStories.find(s => s.isMine);
+      if (mine) openStoryViewer(mine);
+      else textStoryModal.classList.remove('hidden');
+    });
+
+    newStatusFabBtn?.addEventListener('click', () => {
+      const modal = document.getElementById('featureDetailModal');
+      document.getElementById('featureModalTitle').textContent = 'New Status Update';
+      const bodyEl = document.getElementById('featureModalBody');
+      bodyEl.innerHTML = `
+        <div class="fmodal-list">
+          <button type="button" class="fmodal-choice" id="pickTextStoryOpt"><span>✏️ Create Text Status</span><span>›</span></button>
+          <button type="button" class="fmodal-choice" id="pickMediaStoryOpt"><span>📷 Upload Photo / Video Status</span><span>›</span></button>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+      bodyEl.querySelector('#pickTextStoryOpt')?.addEventListener('click', () => {
+        closeFeatureModal();
+        textStoryModal.classList.remove('hidden');
+      });
+      bodyEl.querySelector('#pickMediaStoryOpt')?.addEventListener('click', () => {
+        closeFeatureModal();
+        storyMediaInput.click();
+      });
+    });
+
+    // Services 3-dot Menu
+    document.getElementById('sebaMenuBtn')?.addEventListener('click', () => {
+      const modal = document.getElementById('featureDetailModal');
+      document.getElementById('featureModalTitle').textContent = 'সেবা কেন্দ্র মেনু';
+      const bodyEl = document.getElementById('featureModalBody');
+      bodyEl.innerHTML = `
+        <div class="fmodal-list">
+          <button type="button" class="fmodal-choice" data-seba-open="govt"><span>🏛️ সকল সরকারি ও নাগরিক সেবা</span><span>›</span></button>
+          <button type="button" class="fmodal-choice" data-seba-open="travel"><span>✈️ ভ্রমণ ও টিকেট সেবা</span><span>›</span></button>
+          <button type="button" class="fmodal-choice" data-seba-open="emergency"><span>📞 জরুরি হেল্পলাইন ডিরেক্টরি</span><span>›</span></button>
+          <button type="button" class="fmodal-choice" data-seba-open="edu"><span>🎓 শিক্ষা ও অন্যান্য সেবা</span><span>›</span></button>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+      bodyEl.querySelectorAll('[data-seba-open]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          closeFeatureModal();
+          openServicesCategoryModal(btn.dataset.sebaOpen);
+        });
       });
     });
 
@@ -679,6 +904,60 @@ import {
       mainApp.classList.remove('room-open');
       activeChannelId = null;
       if (unsubMessages) { unsubMessages(); unsubMessages = null; }
+      roomSearchBar.classList.add('hidden');
+      roomSearchInput.value = '';
+    });
+
+    // Room Header Search & More Menu (Screenshot 2)
+    roomMsgSearchBtn?.addEventListener('click', () => {
+      roomSearchBar.classList.toggle('hidden');
+      if (!roomSearchBar.classList.contains('hidden')) roomSearchInput.focus();
+      else {
+        roomSearchInput.value = '';
+        renderMessages();
+      }
+    });
+    closeRoomSearchBtn?.addEventListener('click', () => {
+      roomSearchBar.classList.add('hidden');
+      roomSearchInput.value = '';
+      renderMessages();
+    });
+    roomSearchInput?.addEventListener('input', renderMessages);
+
+    roomMoreMenuBtn?.addEventListener('click', () => {
+      const ch = getActiveChannel();
+      if (!ch) return;
+      const meta = resolveChannelMeta(ch);
+      const modal = document.getElementById('featureDetailModal');
+      document.getElementById('featureModalTitle').textContent = meta.name || 'Chat Actions';
+      const bodyEl = document.getElementById('featureModalBody');
+      bodyEl.innerHTML = `
+        <div class="fmodal-list">
+          <button type="button" class="fmodal-choice" id="rmInfoAct"><span>ℹ️ ${ch.isGroup ? 'Group Info & Members' : 'Contact Info'}</span><span>›</span></button>
+          <button type="button" class="fmodal-choice" id="rmTranslateAct"><span>🌐 Translate Messages</span><span>›</span></button>
+          <button type="button" class="fmodal-choice" id="rmPinAct"><span>${ch.isPinned ? '📍 Unpin Chat' : '📌 Pin Chat'}</span><span>›</span></button>
+          <button type="button" class="fmodal-choice" id="rmFavAct"><span>${ch.isFavorite ? '★ Remove from Favorites' : '☆ Add to Favorites'}</span><span>›</span></button>
+          <button type="button" class="fmodal-choice" id="rmMuteAct"><span>${ch.isMuted ? '🔔 Unmute Notifications' : '🔇 Mute Notifications'}</span><span>›</span></button>
+          <button type="button" class="fmodal-choice" id="rmExportAct"><span>⬇ Export Chat Transcript</span><span>›</span></button>
+          <button type="button" class="fmodal-choice" id="rmArchiveAct"><span>${ch.isArchived ? '📤 Unarchive Chat' : '📥 Archive Chat'}</span><span>›</span></button>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+      bodyEl.querySelector('#rmInfoAct')?.addEventListener('click', () => { closeFeatureModal(); openRoomInfoModal(); });
+      bodyEl.querySelector('#rmTranslateAct')?.addEventListener('click', () => { openChatTranslationModal(getFeatureCtx()); });
+      bodyEl.querySelector('#rmPinAct')?.addEventListener('click', async () => { closeFeatureModal(); await roomPinBtn.click(); });
+      bodyEl.querySelector('#rmFavAct')?.addEventListener('click', async () => {
+        await updateChannelFields(ch.id, { isFavorite: !ch.isFavorite });
+        closeFeatureModal();
+        showToast(ch.isFavorite ? 'Removed from Favorites' : 'Added to Favorites!', 'success');
+      });
+      bodyEl.querySelector('#rmMuteAct')?.addEventListener('click', async () => { closeFeatureModal(); await roomMuteBtn.click(); });
+      bodyEl.querySelector('#rmExportAct')?.addEventListener('click', () => { closeFeatureModal(); exportActiveChat(); });
+      bodyEl.querySelector('#rmArchiveAct')?.addEventListener('click', async () => {
+        await updateChannelFields(ch.id, { isArchived: !ch.isArchived });
+        closeFeatureModal();
+        showToast(ch.isArchived ? 'Unarchived chat' : 'Archived chat', 'success');
+      });
     });
 
     roomPinBtn.addEventListener('click', async () => {
@@ -699,7 +978,26 @@ import {
     roomInfoBtn.addEventListener('click', openRoomInfoModal);
     roomHeaderInfoTrigger.addEventListener('click', openRoomInfoModal);
 
+    // Smart Quick Replies (Screenshot 2)
+    document.querySelectorAll('#smartReplyBar .smart-chip').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const text = btn.dataset.reply;
+        if (!text || !activeChannelId || !currentUser) return;
+        try {
+          await sendChatMessage(activeChannelId, currentUser, { content: text, mediaType: 'NONE' });
+        } catch (err) {
+          showToast(`Send failed: ${err.message}`, 'error');
+        }
+      });
+    });
+
+    emojiToggleBtn?.addEventListener('click', ev => {
+      ev.stopPropagation();
+      emojiPickerPopover.classList.toggle('hidden');
+    });
+
     messageInput.addEventListener('input', () => {
+      updateMicOrSendButton();
       if (!activeChannelId || !currentUser) return;
       setTypingStatus(activeChannelId, currentUser.id, messageInput.value.trim().length > 0);
       clearTimeout(typingTimeout);
@@ -713,6 +1011,7 @@ import {
       const text = messageInput.value.trim();
       if (!text || !activeChannelId || !currentUser) return;
       messageInput.value = '';
+      updateMicOrSendButton();
       const replyPayload = replyingTo ? { replyToId: replyingTo.id, replyToText: replyingTo.text } : {};
       clearReply();
       try {
@@ -751,7 +1050,7 @@ import {
     stopSendVoiceBtn.addEventListener('click', () => stopVoiceRecording(true));
     cancelVoiceBtn.addEventListener('click', () => stopVoiceRecording(false));
 
-    // Stories
+    // Stories Creation
     createTextStoryBtn.addEventListener('click', () => textStoryModal.classList.remove('hidden'));
     document.querySelectorAll('.color-dot').forEach(dot => {
       dot.addEventListener('click', () => {
@@ -848,6 +1147,7 @@ import {
       roomInfoModal.classList.remove('hidden');
     });
 
+    // Contacts (Screenshot 6)
     contactsSearchInput.addEventListener('input', renderContacts);
     document.querySelectorAll('#contactsFilterPills [data-cfilter]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -865,11 +1165,11 @@ import {
       openAddContactModal(getFeatureCtx());
     });
     document.getElementById('contactsNewGroupBtn')?.addEventListener('click', () => {
-      document.getElementById('newGroupBtn')?.click();
+      openCreateGroupModal();
     });
     document.getElementById('inviteFriendsPillBtn')?.addEventListener('click', async () => {
-      const bartaId = currentUser?.bartaId || `BT-${(currentUser?.id || '000000').slice(0, 6).toUpperCase()}`;
-      const text = `Connect with me on Barta Chat! My Barta ID is ${bartaId}. https://barta.chat/invite`;
+      const bartaId = getBartaIdCode(currentUser?.id);
+      const text = `Connect with me on Barta Chat! My Barta ID is ${bartaId}. https://barta-web.vercel.app`;
       if (navigator.share) {
         try { await navigator.share({ title: 'Invite to Barta Chat', text }); return; } catch {}
       }
@@ -877,7 +1177,7 @@ import {
       showToast('Invite link copied to clipboard!', 'success');
     });
 
-    // Profile & Settings
+    // Profile & Settings (Screenshots 7 & 8)
     avatarFileInput.addEventListener('change', async () => {
       const file = avatarFileInput.files[0];
       avatarFileInput.value = '';
@@ -894,20 +1194,36 @@ import {
       }
     });
 
-    openEditProfileModalBtn.addEventListener('click', () => editProfileModal.classList.remove('hidden'));
-    profileEditTopBtn.addEventListener('click', () => editProfileModal.classList.remove('hidden'));
+    const openEditProfileFn = () => editProfileModal.classList.remove('hidden');
+    openEditProfileModalBtn.addEventListener('click', openEditProfileFn);
+    profileEditTopBtn.addEventListener('click', openEditProfileFn);
+    profileQuickEditFab?.addEventListener('click', openEditProfileFn);
+    document.getElementById('personalInfoRowBtn')?.addEventListener('click', openEditProfileFn);
+    document.getElementById('personalPhoneRowBtn')?.addEventListener('click', openEditProfileFn);
+
     profileGearBtn.addEventListener('click', () => profileSettingsSection.scrollIntoView({ behavior: 'smooth' }));
-    if (profileSearchBtn) {
-      profileSearchBtn.addEventListener('click', () => {
-        document.querySelector('.nav-btn[data-section="contacts"]')?.click();
-        contactsSearchInput.focus();
+    profileSearchBtn?.addEventListener('click', () => {
+      switchToSection('contacts');
+      contactsSearchWrap.classList.remove('hidden');
+      contactsSearchInput.focus();
+    });
+    profileBellBtn?.addEventListener('click', openNotificationsOverview);
+
+    // Availability dot pills (Screenshot 8)
+    document.querySelectorAll('#availabilityRow .avail-pill').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        document.querySelectorAll('#availabilityRow .avail-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const mode = btn.dataset.avail;
+        const dot = btn.dataset.dot || '#22c55e';
+        const label = mode === 'busy' ? 'Busy' : mode === 'dnd' ? 'Away' : 'Online';
+        profileOnlinePill.innerHTML = `<span class="dot-green" style="background:${dot};"></span> ${label}`;
+        if (currentUser) {
+          await setPresence(currentUser.id, mode === 'online').catch(() => {});
+        }
+        showToast(`Status set to ${label}`);
       });
-    }
-    if (profileBellBtn) {
-      profileBellBtn.addEventListener('click', () => {
-        showToast('Notifications are active for incoming messages & broadcasts.');
-      });
-    }
+    });
 
     const showQrPass = () => {
       const code = getBartaIdCode(currentUser?.id);
@@ -916,7 +1232,7 @@ import {
         <div style="text-align:center;padding:10px;">
           <img src="assets/barta_logo_circle.svg" style="width:76px;height:76px;margin-bottom:8px;">
           <h3>${escapeHtml(currentUser?.displayName || 'Barta User')}</h3>
-          <p style="color:#14D18E;font-weight:800;margin:6px 0;">ID: ${code}</p>
+          <p style="color:#16DF84;font-weight:800;margin:6px 0;">ID: ${code}</p>
           <p class="muted-text">${escapeHtml(currentUser?.email || '')}</p>
         </div>
       `;
@@ -931,7 +1247,7 @@ import {
       try {
         await navigator.clipboard.writeText(code);
         showToast(`Copied ${code}!`, 'success');
-      } catch (e) {
+      } catch {
         showToast(code, 'success');
       }
     });
@@ -940,12 +1256,12 @@ import {
       const code = getBartaIdCode(currentUser?.id);
       const text = `Connect with me on Barta Chat! My Barta ID is ${code}`;
       if (navigator.share) {
-        try { await navigator.share({ title: 'Barta Profile', text }); return; } catch (e) { /* cancel */ }
+        try { await navigator.share({ title: 'Barta Profile', text }); return; } catch {}
       }
       try {
         await navigator.clipboard.writeText(text);
         showToast('Profile link copied!', 'success');
-      } catch (e) {
+      } catch {
         showToast(text);
       }
     };
@@ -979,72 +1295,26 @@ import {
       btn.addEventListener('click', () => applyThemeMode(btn.dataset.theme));
     });
 
-    if (setupBiometricBtn) {
-      setupBiometricBtn.addEventListener('click', async () => {
-        const existing = localStorage.getItem('barta_bio_vault');
-        if (existing) {
-          if (confirm('Disable Biometric Login on this device?')) {
-            localStorage.removeItem('barta_bio_vault');
-            bioStatusLabel.textContent = 'Not set up on this device';
-            showToast('Biometric Login disabled', 'success');
-          }
-          return;
+    setupBiometricBtn?.addEventListener('click', async () => {
+      const existing = localStorage.getItem('barta_bio_vault');
+      if (existing) {
+        if (confirm('Disable Biometric Login on this device?')) {
+          localStorage.removeItem('barta_bio_vault');
+          bioStatusLabel.textContent = 'Not set up on this device';
+          showToast('Biometric Login disabled', 'success');
         }
-        try {
-          await enrollDeviceBiometrics();
-        } catch (err) {
-          showToast(`Biometric setup failed: ${err.message}`, 'error');
-        }
-      });
-    }
-
-    function getFeatureCtx() {
-      return {
-        prefs,
-        currentUser,
-        allUsers,
-        usersMap,
-        allChannels,
-        allStories,
-        escapeHtml,
-        showToast,
-        toggleBlockUser,
-        toggleSavedContact,
-        startChatWithUser: async user => {
-          const ch = await resolveOrCreateDirectChannel(currentUser, user);
-          navBtns[0].click();
-          openChannelRoom(ch.id);
-        },
-        openEditProfile: () => document.getElementById('profileEditTopBtn')?.click(),
-        openQrPass: () => document.getElementById('viewQrPassBtn')?.click(),
-        updatePinLabel: () => {
-          const hasPin = Boolean(localStorage.getItem('barta_app_pin'));
-          pinStatusLabel.textContent = hasPin ? 'App Lock PIN: Enabled • 2FA & Sessions' : 'App Lock PIN: Disabled • 2FA & Sessions';
-        },
-        exportActiveOrFirstChat: () => {
-          if (activeChannelId) return document.getElementById('roomExportBtn')?.click();
-          showToast('Open any chat first to export its transcript.');
-        },
-        clearLocalCache: () => {
-          renderChatList();
-          renderContacts();
-        },
-        translateRecentMessages: async () => {
-          const recent = (activeMessages || []).filter(m => m.text).slice(-5);
-          if (recent.length === 0) return showToast('Open a chat with text messages to translate.');
-          const from = prefs.translateFrom || 'auto';
-          const target = prefs.translateTo || 'bn';
-          const textBlock = recent.map(m => `${m.senderName || 'User'}: ${m.text}`).join('\n');
-          window.open(`https://translate.google.com/?sl=${encodeURIComponent(from)}&tl=${encodeURIComponent(target)}&text=${encodeURIComponent(textBlock)}&op=translate`, '_blank');
-        }
-      };
-    }
+        return;
+      }
+      try {
+        await enrollDeviceBiometrics();
+      } catch (err) {
+        showToast(`Biometric setup failed: ${err.message}`, 'error');
+      }
+    });
 
     applyVisualPrefs(prefs);
     document.getElementById('featureModalCloseBtn')?.addEventListener('click', closeFeatureModal);
-    document.getElementById('roomTranslateBtn')?.addEventListener('click', () => {
-      openChatTranslationModal(getFeatureCtx());
-    });
+    document.getElementById('roomTranslateBtn')?.addEventListener('click', () => openChatTranslationModal(getFeatureCtx()));
 
     document.querySelectorAll('.accent-pill[data-accent]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1080,6 +1350,84 @@ import {
       if (!reactionPicker.contains(e.target) && !e.target.classList.contains('react-trigger')) {
         reactionPicker.classList.add('hidden');
       }
+      if (emojiPickerPopover && !emojiPickerPopover.contains(e.target) && e.target !== emojiToggleBtn) {
+        emojiPickerPopover.classList.add('hidden');
+      }
+    });
+  }
+
+  function getFeatureCtx() {
+    return {
+      prefs,
+      currentUser,
+      allUsers,
+      usersMap,
+      allChannels,
+      allStories,
+      escapeHtml,
+      showToast,
+      toggleBlockUser,
+      toggleSavedContact,
+      startChatWithUser: async user => {
+        const ch = await resolveOrCreateDirectChannel(currentUser, user);
+        switchToSection('chats');
+        openChannelRoom(ch.id);
+      },
+      openEditProfile: () => editProfileModal.classList.remove('hidden'),
+      openQrPass: () => viewQrPassBtn.click(),
+      updatePinLabel: () => {
+        const hasPin = Boolean(localStorage.getItem('barta_app_pin'));
+        pinStatusLabel.textContent = hasPin ? 'App Lock PIN: Enabled • 2FA & Sessions' : 'End-to-end encryption & security alerts';
+      },
+      exportActiveOrFirstChat: () => {
+        if (activeChannelId) return exportActiveChat();
+        showToast('Open any chat first to export its transcript.');
+      },
+      clearLocalCache: () => {
+        renderChatList();
+        renderContacts();
+      },
+      translateRecentMessages: async () => {
+        const recent = (activeMessages || []).filter(m => m.content).slice(-5);
+        if (recent.length === 0) return showToast('Open a chat with text messages to translate.');
+        const from = prefs.translateFrom || 'auto';
+        const target = prefs.translateTo || 'bn';
+        const textBlock = recent.map(m => `${m.senderName || 'User'}: ${m.content}`).join('\n');
+        window.open(`https://translate.google.com/?sl=${encodeURIComponent(from)}&tl=${encodeURIComponent(target)}&text=${encodeURIComponent(textBlock)}&op=translate`, '_blank');
+      }
+    };
+  }
+
+  // --- Active Now Strip (Screenshot 1) ---
+  function renderActiveNow() {
+    const peers = allUsers.filter(u => u.id !== currentUser?.id);
+    const online = peers.filter(u => u.isOnline);
+    const shown = online.length > 0 ? online : peers.slice(0, 6);
+    if (activeNowCountText) activeNowCountText.textContent = `${online.length} online`;
+    if (!activeNowStrip) return;
+
+    if (shown.length === 0) {
+      activeNowStrip.innerHTML = '<div class="muted-text" style="padding:8px 0;">No contacts online right now</div>';
+      return;
+    }
+
+    activeNowStrip.innerHTML = '';
+    shown.forEach(peer => {
+      const name = peer.displayName || peer.username || 'Barta User';
+      const el = document.createElement('div');
+      el.className = 'active-peer-item';
+      el.innerHTML = `
+        <div class="active-peer-ring">
+          ${peer.avatarUrl ? `<img src="${escapeHtml(peer.avatarUrl)}" alt="">` : escapeHtml(name[0].toUpperCase())}
+          ${peer.isOnline ? '<span class="online-dot"></span>' : ''}
+        </div>
+        <span class="active-peer-name">${escapeHtml(name)}</span>
+      `;
+      el.addEventListener('click', async () => {
+        const ch = await resolveOrCreateDirectChannel(currentUser, peer);
+        openChannelRoom(ch.id);
+      });
+      activeNowStrip.appendChild(el);
     });
   }
 
@@ -1112,6 +1460,7 @@ import {
     bodyEl.innerHTML = `
       <div class="fmodal-list">
         <button type="button" class="fmodal-choice" id="cmPinBtn"><span>${ch.isPinned ? '📌 Unpin Chat' : '📌 Pin Chat'}</span><span>›</span></button>
+        <button type="button" class="fmodal-choice" id="cmFavBtn"><span>${ch.isFavorite ? '★ Remove from Favorites' : '☆ Add to Favorites'}</span><span>›</span></button>
         <button type="button" class="fmodal-choice" id="cmMuteBtn"><span>${ch.isMuted ? '🔔 Unmute Chat' : '🔇 Mute Chat'}</span><span>›</span></button>
         <button type="button" class="fmodal-choice" id="cmArchiveBtn"><span>${ch.isArchived ? '📤 Unarchive Chat' : '📥 Archive Chat'}</span><span>›</span></button>
         <button type="button" class="fmodal-choice" id="cmLockBtn"><span>${isLocked ? '🔓 Unlock Chat' : '🔒 Lock Chat (4-Digit PIN)'}</span><span>›</span></button>
@@ -1124,6 +1473,11 @@ import {
       await updateChannelFields(ch.id, { isPinned: !ch.isPinned });
       closeFeatureModal();
       showToast(ch.isPinned ? 'Chat unpinned' : 'Chat pinned!');
+    });
+    bodyEl.querySelector('#cmFavBtn')?.addEventListener('click', async () => {
+      await updateChannelFields(ch.id, { isFavorite: !ch.isFavorite });
+      closeFeatureModal();
+      showToast(ch.isFavorite ? 'Removed from Favorites' : 'Added to Favorites!', 'success');
     });
     bodyEl.querySelector('#cmMuteBtn')?.addEventListener('click', async () => {
       await updateChannelFields(ch.id, { isMuted: !ch.isMuted });
@@ -1192,6 +1546,7 @@ import {
         return false;
       }
       if (chatFilter === 'unread' && !(ch.unreadCount > 0)) return false;
+      if (chatFilter === 'favorites' && !ch.isFavorite) return false;
       if (chatFilter === 'pinned' && !ch.isPinned) return false;
       if (chatFilter === 'groups' && !ch.isGroup) return false;
 
@@ -1217,9 +1572,11 @@ import {
     if (filtered.length === 0) {
       const emptyMsg = chatFilter === 'locked'
         ? 'No locked chats.<br>Tap ⋮ on any chat to lock it with a 4-digit PIN.'
-        : chatFilter === 'archived'
-          ? 'No archived chats.'
-          : 'No conversations yet.<br>Tap ✏️ above to message any Barta user!';
+        : chatFilter === 'favorites'
+          ? 'No favorite chats yet.<br>Tap ⋮ on any chat to add it to Favorites.'
+          : chatFilter === 'archived'
+            ? 'No archived chats.'
+            : 'No conversations yet.<br>Tap <b>New Chat</b> below to message any Barta user!';
       chatListContainer.innerHTML = `<div class="empty-state">${emptyMsg}</div>`;
       return;
     }
@@ -1229,26 +1586,29 @@ import {
       const meta = resolveChannelMeta(ch);
       const row = document.createElement('div');
       row.className = `chat-row${ch.id === activeChannelId ? ' active' : ''}`;
+      const avatarText = ch.isGroup ? '#' : escapeHtml((meta.name || 'B')[0].toUpperCase());
+      const previewText = ch.lastMessage ? escapeHtml(ch.lastMessage) : 'Encrypted Message';
       row.innerHTML = `
         <div class="avatar-circle">
-          ${meta.avatar ? `<img src="${escapeHtml(meta.avatar)}" alt="">` : escapeHtml((meta.name || 'B')[0].toUpperCase())}
+          ${meta.avatar ? `<img src="${escapeHtml(meta.avatar)}" alt="">` : avatarText}
           ${meta.online ? '<span class="online-dot"></span>' : ''}
         </div>
         <div class="chat-row-body">
           <div class="chat-row-top">
-            <span class="chat-row-name">${ch.isGroup ? '👥 ' : ''}${escapeHtml(meta.name)}</span>
+            <span class="chat-row-name">${escapeHtml(meta.name)}</span>
             <span class="chat-row-time">${formatTime(ch.lastMessageTime || ch.createdAt)}</span>
           </div>
           <div class="chat-row-bottom">
-            <span class="chat-row-preview">${escapeHtml(ch.lastMessage || 'Start chatting...')}</span>
+            <span class="chat-row-preview">🔒 ${previewText}</span>
             <span class="chat-row-badges">
+              ${ch.isFavorite ? '★' : ''}
               ${ch.isPinned ? '📌' : ''}
               ${ch.isMuted ? '🔇' : ''}
               ${ch.unreadCount > 0 ? `<span class="unread-pill">${ch.unreadCount}</span>` : ''}
-              <button type="button" class="chat-row-more-btn" title="More Options">⋮</button>
             </span>
           </div>
         </div>
+        <button type="button" class="chat-row-more-btn" title="More Options">⋮</button>
       `;
       row.querySelector('.chat-row-more-btn')?.addEventListener('click', e => {
         e.stopPropagation();
@@ -1272,10 +1632,10 @@ import {
 
   function renderGroupsList() {
     const q = groupSearchInput.value.trim().toLowerCase();
-    const groups = allChannels.filter(ch => ch.isGroup && (!q || (ch.name || '').toLowerCase().includes(q)));
+    const groups = allChannels.filter(ch => ch.isGroup && (!q || `${ch.name || ''} ${ch.inviteCode || ''}`.toLowerCase().includes(q)));
 
     if (groups.length === 0) {
-      groupsListContainer.innerHTML = `<div class="empty-state">No groups yet.<br>Tap ➕ above to create a Barta group!</div>`;
+      groupsListContainer.innerHTML = `<div class="empty-state">No groups yet.<br>Tap <b>New Group</b> below to create a Barta group!</div>`;
       return;
     }
 
@@ -1284,14 +1644,14 @@ import {
       const row = document.createElement('div');
       row.className = `chat-row${ch.id === activeChannelId ? ' active' : ''}`;
       row.innerHTML = `
-        <div class="avatar-circle">👥</div>
+        <div class="avatar-circle">#</div>
         <div class="chat-row-body">
           <div class="chat-row-top">
             <span class="chat-row-name">${escapeHtml(ch.name || 'Group')}</span>
             <span class="chat-row-time">${formatTime(ch.lastMessageTime || ch.createdAt)}</span>
           </div>
           <div class="chat-row-bottom">
-            <span class="chat-row-preview">${(ch.participantIds || []).length} members • ${escapeHtml(ch.lastMessage || '')}</span>
+            <span class="chat-row-preview">${(ch.participantIds || []).length} members • ${escapeHtml(ch.lastMessage || 'Encrypted Message')}</span>
           </div>
         </div>
       `;
@@ -1303,6 +1663,8 @@ import {
   function openChannelRoom(channelId) {
     activeChannelId = channelId;
     clearReply();
+    roomSearchBar.classList.add('hidden');
+    roomSearchInput.value = '';
     emptyRoomState.classList.add('hidden');
     activeRoom.classList.remove('hidden');
     mainApp.classList.add('room-open');
@@ -1326,6 +1688,8 @@ import {
       ? `<img src="${escapeHtml(meta.avatar)}" alt="">`
       : escapeHtml((meta.name || 'B')[0].toUpperCase());
 
+    roomHeaderOnlineDot?.classList.toggle('hidden', ch.isGroup || !meta.online);
+
     const now = Date.now();
     const typingEntries = Object.entries(ch.typingUsers || {}).filter(([uid, ts]) =>
       uid !== currentUser?.id && typeof ts === 'number' && (now - ts) < 6000
@@ -1341,46 +1705,153 @@ import {
     roomMuteBtn.textContent = ch.isMuted ? '🔇' : '🔔';
   }
 
+  function createVoiceNotePlayer(url, captionText, timeLabel, tick) {
+    const card = document.createElement('div');
+    card.className = 'voice-note-card';
+    const heights = [8, 16, 11, 20, 14, 22, 10, 18, 12, 19, 9, 15, 21, 13, 17, 10, 14, 18];
+    const rates = [1.0, 1.5, 2.0];
+    let rateIdx = 0;
+
+    card.innerHTML = `
+      <div class="vn-top-row">
+        <button type="button" class="vn-play-btn" title="Play/Pause">▶</button>
+        <div class="vn-wave-col">
+          <div class="vn-bars">
+            ${heights.map((h, i) => `<span class="vn-bar" data-idx="${i}" style="height:${h}px;"></span>`).join('')}
+          </div>
+          <div class="vn-time-row">
+            <span class="vn-dur">0:00</span>
+            <button type="button" class="vn-speed-btn">1.0x</button>
+          </div>
+        </div>
+      </div>
+      <div class="vn-caption-text">🎤 Voice Note${captionText ? `<br>📝 ${escapeHtml(captionText)}` : ''}</div>
+      <div class="msg-meta"><span>🔒 ${timeLabel}</span>${tick ? `<span>${tick}</span>` : ''}</div>
+    `;
+
+    const audio = new Audio(url);
+    const playBtn = card.querySelector('.vn-play-btn');
+    const durEl = card.querySelector('.vn-dur');
+    const speedBtn = card.querySelector('.vn-speed-btn');
+    const bars = card.querySelectorAll('.vn-bar');
+
+    const fmtSec = s => {
+      if (!Number.isFinite(s)) return '0:00';
+      const m = Math.floor(s / 60);
+      const sec = String(Math.floor(s % 60)).padStart(2, '0');
+      return `${m}:${sec}`;
+    };
+
+    audio.addEventListener('loadedmetadata', () => {
+      durEl.textContent = fmtSec(audio.duration);
+    });
+    audio.addEventListener('timeupdate', () => {
+      durEl.textContent = fmtSec(audio.currentTime);
+      const ratio = audio.duration ? (audio.currentTime / audio.duration) : 0;
+      const lit = Math.round(ratio * bars.length);
+      bars.forEach((b, idx) => b.classList.toggle('played', idx < lit));
+    });
+    audio.addEventListener('ended', () => {
+      playBtn.textContent = '▶';
+      bars.forEach(b => b.classList.remove('played'));
+      if (activeAudioPlayer === audio) activeAudioPlayer = null;
+    });
+
+    playBtn.addEventListener('click', () => {
+      if (audio.paused) {
+        if (activeAudioPlayer && activeAudioPlayer !== audio) activeAudioPlayer.pause();
+        activeAudioPlayer = audio;
+        audio.play().catch(() => showToast('Unable to play voice note', 'error'));
+        playBtn.textContent = '⏸';
+      } else {
+        audio.pause();
+        playBtn.textContent = '▶';
+      }
+    });
+    speedBtn.addEventListener('click', () => {
+      rateIdx = (rateIdx + 1) % rates.length;
+      audio.playbackRate = rates[rateIdx];
+      speedBtn.textContent = `${rates[rateIdx].toFixed(1)}x`;
+    });
+
+    return card;
+  }
+
   function renderMessages() {
-    if (activeMessages.length === 0) {
-      messagesList.innerHTML = `<div class="empty-state">No messages yet. Say hello! 👋</div>`;
+    const q = (roomSearchInput?.value || '').trim().toLowerCase();
+    const list = q ? activeMessages.filter(m => (m.content || '').toLowerCase().includes(q)) : activeMessages;
+
+    if (list.length === 0) {
+      messagesList.innerHTML = `<div class="empty-state">${q ? 'No messages match your search.' : 'No messages yet. Say hello! 👋'}</div>`;
       return;
     }
+
     const ch = getActiveChannel();
     messagesList.innerHTML = '';
+    let lastDateStr = '';
 
-    activeMessages.forEach(m => {
+    list.forEach(m => {
+      const tsMs = toMillis(m.timestamp);
+      if (tsMs) {
+        const dStr = new Date(tsMs).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+        if (dStr !== lastDateStr) {
+          lastDateStr = dStr;
+          const divider = document.createElement('div');
+          divider.className = 'date-divider-pill';
+          divider.textContent = dStr;
+          messagesList.appendChild(divider);
+        }
+      }
+
       const isMe = m.senderId === currentUser?.id;
       const wrap = document.createElement('div');
       wrap.className = `msg-wrap ${isMe ? 'me' : 'peer'}`;
 
+      if (!isMe) {
+        const senderLbl = document.createElement('div');
+        senderLbl.className = 'msg-peer-label';
+        senderLbl.textContent = m.senderName || 'Barta User';
+        wrap.appendChild(senderLbl);
+      }
+
       const bubble = document.createElement('div');
       bubble.className = 'msg-bubble';
-
-      let inner = '';
-      if (!isMe && ch && ch.isGroup) {
-        inner += `<div class="msg-sender-name">${escapeHtml(m.senderName || 'Member')}</div>`;
-      }
-      if (m.replyToText) {
-        inner += `<div class="msg-reply-quote">${escapeHtml(m.replyToText)}</div>`;
-      }
-      if (m.mediaUrl) {
-        if (m.mediaType === 'IMAGE') {
-          inner += `<a href="${escapeHtml(m.mediaUrl)}" target="_blank" rel="noopener"><img src="${escapeHtml(m.mediaUrl)}" class="msg-media" alt="Photo"></a>`;
-        } else if (m.mediaType === 'VIDEO') {
-          inner += `<video src="${escapeHtml(m.mediaUrl)}" controls class="msg-media"></video>`;
-        } else if (m.mediaType === 'AUDIO') {
-          inner += `<audio src="${escapeHtml(m.mediaUrl)}" controls class="msg-audio"></audio>`;
-        } else {
-          inner += `<a href="${escapeHtml(m.mediaUrl)}" target="_blank" rel="noopener" style="color:inherit;font-weight:700;">📎 Download Attachment</a><br>`;
-        }
-      }
-      if (m.content) inner += `<div>${escapeHtml(m.content)}</div>`;
-
+      const timeLabel = tsMs ? new Date(tsMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
       const tick = isMe ? ((Array.isArray(m.readBy) && m.readBy.length > 1) || m.isRead ? '✓✓' : '✓') : '';
-      inner += `<div class="msg-meta"><span>${formatTime(m.timestamp)}</span>${tick ? `<span>${tick}</span>` : ''}</div>`;
-      bubble.innerHTML = inner;
-      wrap.appendChild(bubble);
+
+      if (m.mediaUrl && m.mediaType === 'AUDIO') {
+        bubble.appendChild(createVoiceNotePlayer(m.mediaUrl, m.content, timeLabel, tick));
+      } else {
+        let inner = '';
+        if (m.replyToText) {
+          inner += `<div class="msg-reply-quote">${escapeHtml(m.replyToText)}</div>`;
+        }
+        if (m.mediaUrl) {
+          if (m.mediaType === 'IMAGE') {
+            inner += `<a href="${escapeHtml(m.mediaUrl)}" target="_blank" rel="noopener"><img src="${escapeHtml(m.mediaUrl)}" class="msg-media" alt="Photo"></a>`;
+          } else if (m.mediaType === 'VIDEO') {
+            inner += `<video src="${escapeHtml(m.mediaUrl)}" controls class="msg-media"></video>`;
+          } else {
+            inner += `<a href="${escapeHtml(m.mediaUrl)}" target="_blank" rel="noopener" style="color:inherit;font-weight:700;">📎 Download Attachment</a><br>`;
+          }
+        }
+        if (m.content) inner += `<div>${escapeHtml(m.content)}</div>`;
+        inner += `<div class="msg-meta"><span>🔒 ${timeLabel}</span>${tick ? `<span>${tick}</span>` : ''}</div>`;
+        bubble.innerHTML = inner;
+      }
+
+      if (!isMe) {
+        const rowAvatar = document.createElement('div');
+        rowAvatar.className = 'msg-row-with-avatar';
+        const mini = document.createElement('div');
+        mini.className = 'msg-peer-mini-av';
+        mini.textContent = (m.senderName || 'B')[0].toUpperCase();
+        rowAvatar.appendChild(mini);
+        rowAvatar.appendChild(bubble);
+        wrap.appendChild(rowAvatar);
+      } else {
+        wrap.appendChild(bubble);
+      }
 
       const rxEntries = Object.entries(m.reactions || {}).filter(([, count]) => count > 0);
       if (rxEntries.length > 0) {
@@ -1476,7 +1947,7 @@ import {
         const secs = String(recordSeconds % 60).padStart(2, '0');
         recordingTimer.textContent = `Recording voice note... ${mins}:${secs}`;
       }, 1000);
-    } catch (err) {
+    } catch {
       showToast('Microphone permission denied', 'error');
     }
   }
@@ -1530,7 +2001,7 @@ import {
     infoModalTitle.textContent = ch.isGroup ? 'Group Info' : 'Contact Info';
 
     let html = `<div style="text-align:center;margin-bottom:14px;">
-      <div class="avatar-circle" style="width:68px;height:68px;margin:0 auto 8px;font-size:24px;">
+      <div class="avatar-circle lg" style="margin:0 auto 8px;">
         ${meta.avatar ? `<img src="${escapeHtml(meta.avatar)}">` : escapeHtml((meta.name || 'B')[0].toUpperCase())}
       </div>
       <h3>${escapeHtml(meta.name)}</h3>
@@ -1673,45 +2144,56 @@ import {
     }
   }
 
-  // --- Stories ---
+  // --- Stories / Status (Exact Match to Screenshot 3) ---
   function renderStories() {
-    miniStoriesStrip.innerHTML = '';
-    const addBubble = document.createElement('div');
-    addBubble.className = 'mini-story-item';
-    addBubble.innerHTML = `
-      <div class="story-ring"><div class="story-ring-inner">+</div></div>
-      <span class="mini-story-name">My Status</span>
-    `;
-    addBubble.addEventListener('click', () => {
-      const mine = allStories.find(s => s.isMine);
-      if (mine) openStoryViewer(mine);
-      else textStoryModal.classList.remove('hidden');
-    });
-    miniStoriesStrip.appendChild(addBubble);
+    const q = (statusSearchInput?.value || '').trim().toLowerCase();
+    const mine = allStories.find(s => s.isMine);
+    if (myStatusAvatarInner) {
+      myStatusAvatarInner.innerHTML = currentUser?.avatarUrl
+        ? `<img src="${escapeHtml(currentUser.avatarUrl)}" alt="">`
+        : escapeHtml((currentUser?.displayName || 'B')[0].toUpperCase());
+    }
+    if (myStatusSubText) {
+      myStatusSubText.textContent = mine
+        ? `${mine.items.length} update${mine.items.length > 1 ? 's' : ''} • Tap to view`
+        : 'Tap to add status update';
+    }
 
-    allStories.forEach(story => {
-      if (story.isMine) return;
-      const item = document.createElement('div');
-      item.className = 'mini-story-item';
-      item.innerHTML = `
-        <div class="story-ring ${story.isSeen ? 'seen' : ''}">
-          <div class="story-ring-inner">
-            ${story.userAvatar ? `<img src="${escapeHtml(story.userAvatar)}">` : escapeHtml((story.userName || 'U')[0].toUpperCase())}
-          </div>
+    const peerStories = allStories.filter(s => !s.isMine && (!q || (s.userName || '').toLowerCase().includes(q)));
+    const recentCnt = peerStories.filter(s => !s.isSeen).length;
+    const viewedCnt = peerStories.filter(s => s.isSeen).length;
+    const blocked = new Set(currentUser?.blockedUserIds || []);
+    const mutedCnt = peerStories.filter(s => blocked.has(s.userId)).length;
+
+    const setCountLbl = (sel, text) => {
+      const el = document.querySelector(`#statusFilterPills [data-sfilter="${sel}"]`);
+      if (el) el.textContent = text;
+    };
+    setCountLbl('all', `All (${peerStories.length})`);
+    setCountLbl('recent', `Recent (${recentCnt})`);
+    setCountLbl('viewed', `Viewed (${viewedCnt})`);
+    setCountLbl('muted', `Muted (${mutedCnt})`);
+
+    const shown = peerStories.filter(s => {
+      if (statusFilter === 'recent') return !s.isSeen && !blocked.has(s.userId);
+      if (statusFilter === 'viewed') return s.isSeen && !blocked.has(s.userId);
+      if (statusFilter === 'muted') return blocked.has(s.userId);
+      return !blocked.has(s.userId);
+    });
+
+    if (shown.length === 0) {
+      storiesListContainer.innerHTML = `
+        <div class="status-empty-state">
+          <div class="status-eye-circle">👁️</div>
+          <strong>No status updates available</strong>
+          <span>Status updates from your contacts will appear here</span>
         </div>
-        <span class="mini-story-name">${escapeHtml(story.userName)}</span>
       `;
-      item.addEventListener('click', () => openStoryViewer(story));
-      miniStoriesStrip.appendChild(item);
-    });
-
-    if (allStories.length === 0) {
-      storiesListContainer.innerHTML = '<div class="empty-state">No active stories in the last 24 hours.<br>Tap <b>Aa</b> or <b>📷</b> above to post one!</div>';
       return;
     }
 
     storiesListContainer.innerHTML = '';
-    allStories.forEach(story => {
+    shown.forEach(story => {
       const row = document.createElement('div');
       row.className = 'chat-row';
       row.innerHTML = `
@@ -1722,10 +2204,12 @@ import {
         </div>
         <div class="chat-row-body">
           <div class="chat-row-top">
-            <span class="chat-row-name">${story.isMine ? 'My Status' : escapeHtml(story.userName)}</span>
+            <span class="chat-row-name">${escapeHtml(story.userName)}</span>
             <span class="chat-row-time">${formatTime(story.lastUpdated)}</span>
           </div>
-          <div class="chat-row-preview">${story.items.length} update${story.items.length > 1 ? 's' : ''}</div>
+          <div class="chat-row-bottom">
+            <span class="chat-row-preview">${story.items.length} update${story.items.length > 1 ? 's' : ''}</span>
+          </div>
         </div>
       `;
       row.addEventListener('click', () => openStoryViewer(story));
@@ -1794,7 +2278,7 @@ import {
     storyViewerModal.classList.add('hidden');
   }
 
-  // --- Services (সেবা কেন্দ্র) ---
+  // --- Services (সেবা কেন্দ্র — Exact Match to Screenshots 4 & 5) ---
   function renderServices() {
     const q = (servicesSearchInput?.value || '').trim().toLowerCase();
     const match = txt => !q || txt.toLowerCase().includes(q);
@@ -1815,7 +2299,7 @@ import {
           <div class="seba-tiles-3">
             ${govt.map(s => `
               <a class="seba-tile" href="${s.url}" target="${s.url.startsWith('http') ? '_blank' : '_self'}" rel="noopener">
-                ${s.img ? `<img src="${s.img}" alt="">` : `<div style="font-size:20px;font-weight:900;color:#E31837;">${s.badgeText}</div>`}
+                ${s.img ? `<img src="${s.img}" alt="">` : `<div style="height:38px;display:flex;align-items:center;gap:4px;font-size:21px;font-weight:900;color:#E31837;">${s.badgeText}<span style="color:#0F8A4B;font-size:17px;">📞</span></div>`}
                 <div class="seba-tile-title">${s.title}</div>
                 <div class="seba-tile-sub">${s.sub}</div>
                 <div class="seba-arrow-dot">→</div>
@@ -1935,7 +2419,7 @@ import {
     roomInfoModal.classList.remove('hidden');
   }
 
-  // --- Contacts, Barta AI, Profile ---
+  // --- Contacts with A-Z Section Headers & Right Alphabet Rail (Exact Match to Screenshot 6) ---
   function renderContacts() {
     const q = contactsSearchInput.value.trim().toLowerCase();
     const savedIds = new Set(currentUser?.savedContactIds || []);
@@ -1944,16 +2428,22 @@ import {
     const combined = [...baseUsers, ...manual];
 
     const sub = document.getElementById('contactsCountSub');
-    if (sub) sub.textContent = `People on Barta (${baseUsers.length})`;
+    if (sub) sub.textContent = `Contacts & phonebook • ${baseUsers.length} on Barta`;
 
     const list = combined.filter(u => {
-      if (contactsFilter === 'online' && !u.isOnline) return false;
+      if (contactsFilter === 'online' && u.isManual) return false;
       if (contactsFilter === 'saved' && !savedIds.has(u.id) && !u.isManual) return false;
       if (q && !`${u.displayName || ''} ${u.username || ''} ${u.email || ''} ${u.phone || ''} ${u.bartaId || ''}`.toLowerCase().includes(q)) {
         return false;
       }
       return true;
+    }).sort((a, b) => {
+      const na = (a.displayName || a.username || a.email || 'Z').toLowerCase();
+      const nb = (b.displayName || b.username || b.email || 'Z').toLowerCase();
+      return na.localeCompare(nb);
     });
+
+    renderAlphaRail();
 
     if (list.length === 0) {
       contactsListContainer.innerHTML = '<div class="empty-state">No contacts or Barta users found.</div>';
@@ -1961,45 +2451,83 @@ import {
     }
 
     contactsListContainer.innerHTML = '';
+    let lastLetter = '';
+
     list.forEach(u => {
       const name = u.displayName || u.username || u.email || 'Barta User';
-      const isSaved = savedIds.has(u.id) || u.isManual;
-      const row = document.createElement('div');
-      row.className = 'chat-row';
-      row.innerHTML = `
-        <div class="avatar-circle">
-          ${u.avatarUrl ? `<img src="${escapeHtml(u.avatarUrl)}">` : escapeHtml(name[0].toUpperCase())}
+      const firstChar = (name[0] || '#').toUpperCase();
+      const letter = /[A-Z]/.test(firstChar) ? firstChar : '#';
+
+      if (letter !== lastLetter) {
+        lastLetter = letter;
+        const header = document.createElement('div');
+        header.className = 'contacts-alpha-header';
+        header.dataset.alpha = letter;
+        header.textContent = letter;
+        contactsListContainer.appendChild(header);
+      }
+
+      const isBartaUser = !u.isManual;
+      const subText = isBartaUser
+        ? `@${u.username || (u.displayName || 'user').toLowerCase().replace(/[^a-z0-9_]/g, '')}`
+        : (u.phone || u.email || 'Invite to Barta');
+
+      const card = document.createElement('div');
+      card.className = 'contact-apk-card';
+      card.innerHTML = `
+        <div class="avatar-circle" ${isBartaUser && !u.avatarUrl ? 'style="background:#10392E;color:#16DF84;"' : 'style="background:#10352B;color:#CBD5E1;"'}>
+          ${u.avatarUrl ? `<img src="${escapeHtml(u.avatarUrl)}">` : escapeHtml(firstChar)}
           ${u.isOnline ? '<span class="online-dot"></span>' : ''}
         </div>
-        <div class="chat-row-body">
-          <div class="chat-row-top">
-            <span class="chat-row-name">${escapeHtml(name)} ${isSaved ? '★' : ''}</span>
-            <span class="chat-row-time">${u.isManual ? 'Invite' : (u.isOnline ? 'Online' : formatTime(u.lastSeenTime))}</span>
+        <div class="contact-apk-info">
+          <div class="contact-apk-name-row">
+            <span class="contact-apk-name">${escapeHtml(name)}</span>
+            ${isBartaUser ? '<span class="on-barta-badge">On Barta</span>' : ''}
           </div>
-          <div class="chat-row-bottom">
-            <span class="chat-row-preview">${escapeHtml(u.statusMessage || u.phone || u.email || 'Available on Barta')}</span>
-            <button type="button" class="chat-row-more-btn" title="${u.isManual ? 'Invite' : 'Message'}">${u.isManual ? '🔗' : '💬'}</button>
-          </div>
+          <div class="contact-apk-sub ${isBartaUser ? 'is-barta' : 'is-phone'}">${escapeHtml(subText)}</div>
         </div>
-      `;
-      row.querySelector('.chat-row-more-btn')?.addEventListener('click', async e => {
-        e.stopPropagation();
-        if (u.isManual) {
-          document.getElementById('inviteFriendsPillBtn')?.click();
-          return;
+        ${isBartaUser
+          ? '<button type="button" class="contact-chat-circle" title="Message">💬</button>'
+          : '<button type="button" class="contact-invite-pill">🔗 Invite</button>'
         }
+      `;
+
+      card.querySelector('.contact-chat-circle')?.addEventListener('click', async e => {
+        e.stopPropagation();
         const ch = await resolveOrCreateDirectChannel(currentUser, u);
-        navBtns[0].click();
+        switchToSection('chats');
         openChannelRoom(ch.id);
       });
-      row.addEventListener('click', () => {
+      card.querySelector('.contact-invite-pill')?.addEventListener('click', e => {
+        e.stopPropagation();
+        document.getElementById('inviteFriendsPillBtn')?.click();
+      });
+      card.addEventListener('click', () => {
         if (u.isManual) {
           document.getElementById('inviteFriendsPillBtn')?.click();
           return;
         }
         openContactInfoModal(getFeatureCtx(), u);
       });
-      contactsListContainer.appendChild(row);
+      contactsListContainer.appendChild(card);
+    });
+  }
+
+  function renderAlphaRail() {
+    if (!contactsAlphaRail || contactsAlphaRail.childElementCount > 0) return;
+    const chars = ['+', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')];
+    contactsAlphaRail.innerHTML = chars.map(c => `<button type="button" class="alpha-jump-btn" data-jump="${c}">${c}</button>`).join('');
+    contactsAlphaRail.querySelectorAll('.alpha-jump-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ch = btn.dataset.jump;
+        if (ch === '+') {
+          openAddContactModal(getFeatureCtx());
+          return;
+        }
+        const target = contactsListContainer.querySelector(`[data-alpha="${ch}"]`);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        else showToast(`No contacts under ${ch}`);
+      });
     });
   }
 
@@ -2015,6 +2543,10 @@ import {
     myProfileBioDisplay.textContent = currentUser.statusMessage || 'Hey there! I am using Barta Chat.';
     idCardName.textContent = name;
     idCardCode.textContent = `ID: ${getBartaIdCode(currentUser.id)}`;
+    if (piNameHandle) piNameHandle.textContent = `${name} • @${currentUser.username || 'barta'}`;
+    if (piPhoneText) piPhoneText.textContent = currentUser.phone || 'Tap to add phone';
+    if (piEmailText) piEmailText.textContent = currentUser.email || 'Not linked';
+
     if (currentUser.createdAt) {
       const d = new Date(currentUser.createdAt);
       idCardJoined.textContent = `Joined ${d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`;
@@ -2049,7 +2581,7 @@ import {
     }
 
     const rec = new SpeechRec();
-    rec.lang = (voiceLangSelect && voiceLangSelect.value) || 'hi-IN';
+    rec.lang = (voiceLangSelect && voiceLangSelect.value) || 'bn-BD';
     rec.interimResults = false;
     rec.maxAlternatives = 1;
     activeRecognition = rec;
@@ -2060,12 +2592,11 @@ import {
       const transcript = ev.results?.[0]?.[0]?.transcript || '';
       if (transcript && targetInput) {
         targetInput.value = targetInput.value ? `${targetInput.value} ${transcript}` : transcript;
+        updateMicOrSendButton();
         targetInput.focus();
       }
     };
-    rec.onerror = ev => {
-      showToast(`Speech error: ${ev.error}`, 'error');
-    };
+    rec.onerror = ev => { showToast(`Speech error: ${ev.error}`, 'error'); };
     rec.onend = () => {
       activeRecognition = null;
       if (btn) btn.classList.remove('listening');
