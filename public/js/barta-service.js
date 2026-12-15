@@ -268,6 +268,80 @@ export async function uploadMediaFile(folder, ownerId, fileOrBlob, extOverride =
   return getDownloadURL(snap.ref);
 }
 
+export function parseBartaConnectPayload(raw) {
+  const txt = String(raw || '').trim();
+  if (!txt) return null;
+
+  // Group deep link
+  const grpMatch = txt.match(/barta:\/\/group\/([A-Za-z0-9_-]+)/i);
+  if (grpMatch) return { type: 'group', code: grpMatch[1].toUpperCase() };
+
+  // URL (?uid=, ?connect=, ?group=, or /u/BT-...)
+  if (/^https?:\/\//i.test(txt) || /^barta:\/\//i.test(txt)) {
+    try {
+      const normalized = txt.replace(/^barta:\/\//i, 'https://barta.local/');
+      const url = new URL(normalized);
+      const grp = url.searchParams.get('group');
+      if (grp) return { type: 'group', code: grp.trim().toUpperCase() };
+      const uid = url.searchParams.get('uid') || url.searchParams.get('connect') || url.searchParams.get('id');
+      if (uid) return { type: 'user', value: uid.trim() };
+      const pathMatch = url.pathname.match(/\/u\/([^/]+)/i);
+      if (pathMatch) return { type: 'user', value: decodeURIComponent(pathMatch[1]).trim() };
+    } catch {
+      // fall through
+    }
+  }
+
+  return { type: 'user', value: txt };
+}
+
+export async function fetchUserByIdOrCode(rawValue, cachedUsers = []) {
+  const val = String(rawValue || '').trim();
+  if (!val) return null;
+  const lower = val.toLowerCase();
+  const handle = lower.replace(/^@/, '');
+
+  const localMatch = (cachedUsers || []).find(u => {
+    const computedBt = `BT-${String(u.id || '').slice(0, 6).toUpperCase()}`.toLowerCase();
+    return (
+      u.id === val ||
+      (u.email || '').toLowerCase() === lower ||
+      (u.phone || '').toLowerCase() === lower ||
+      (u.username || '').toLowerCase() === handle ||
+      (u.bartaId || '').toLowerCase() === lower ||
+      computedBt === lower
+    );
+  });
+  if (localMatch) return localMatch;
+
+  // Direct Firestore document lookup by exact UID
+  try {
+    const dSnap = await getDoc(doc(db, 'users', val));
+    if (dSnap.exists()) return { id: dSnap.id, ...dSnap.data() };
+  } catch {}
+
+  // Firestore query fallback (all users collection if cache didn't have it yet)
+  try {
+    const allSnap = await getDocs(collection(db, 'users'));
+    for (const d of allSnap.docs) {
+      const u = { id: d.id, ...d.data() };
+      const computedBt = `BT-${d.id.slice(0, 6).toUpperCase()}`.toLowerCase();
+      if (
+        d.id === val ||
+        (u.email || '').toLowerCase() === lower ||
+        (u.phone || '').toLowerCase() === lower ||
+        (u.username || '').toLowerCase() === handle ||
+        (u.bartaId || '').toLowerCase() === lower ||
+        computedBt === lower
+      ) {
+        return u;
+      }
+    }
+  } catch {}
+
+  return null;
+}
+
 // --- Channels & Direct / Group Chats ---
 
 export function listenUserChannels(uid, callback) {
@@ -391,6 +465,14 @@ export async function updateChannelFields(channelId, fields) {
   await updateDoc(doc(db, 'channels', channelId), fields);
 }
 
+export async function pinChannelMessage(channelId, message, pinnedByName = '') {
+  await updateDoc(doc(db, 'channels', channelId), {
+    pinnedMessageId: message ? message.id : null,
+    pinnedMessageText: message ? (message.content || `[${message.mediaType || 'Media'}]`) : null,
+    pinnedByName: message ? pinnedByName : null
+  });
+}
+
 export async function addGroupMembers(channelId, newMemberIds) {
   if (!newMemberIds || newMemberIds.length === 0) return;
   await updateDoc(doc(db, 'channels', channelId), {
@@ -475,6 +557,7 @@ export async function sendChatMessage(channelId, sender, payload) {
     status: 'SENT',
     isRead: false,
     isAi: Boolean(payload.isAi),
+    isForwarded: Boolean(payload.isForwarded),
     isEncrypted: false,
     readBy: [sender.id],
     deliveredTo: [sender.id],

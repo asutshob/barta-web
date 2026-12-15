@@ -12,10 +12,13 @@ import {
   updateUserProfile,
   listenAllUsers,
   uploadMediaFile,
+  parseBartaConnectPayload,
+  fetchUserByIdOrCode,
   listenUserChannels,
   resolveOrCreateDirectChannel,
   createGroupChannel,
   updateChannelFields,
+  pinChannelMessage,
   addGroupMembers,
   leaveGroup,
   joinGroupByCode,
@@ -56,6 +59,7 @@ import {
   promptPinModal
 } from './barta-features.js';
 import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
+import { drawQrToCanvas, qrCanvasToPngBlob } from './qr.js';
 
 (function () {
   // --- App State ---
@@ -81,6 +85,9 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
   let recordSeconds = 0;
   let typingTimeout = null;
   let activeAudioPlayer = null;
+  let pendingConnectPayload = null;
+  let qrScanStream = null;
+  let qrScanTimer = null;
 
   let svGroup = null;
   let svIndex = 0;
@@ -330,6 +337,31 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
     bindAuthListeners();
     bindAppListeners();
 
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const qTarget = urlParams.get('uid') || urlParams.get('connect') || urlParams.get('group');
+      if (qTarget) {
+        pendingConnectPayload = urlParams.get('group') ? `barta://group/${qTarget}` : qTarget;
+        sessionStorage.setItem('barta_pending_connect', pendingConnectPayload);
+        const noticeEl = document.getElementById('authConnectNotice');
+        if (noticeEl) {
+          noticeEl.textContent = 'Sign in or Sign Up to connect with this Barta profile!';
+          noticeEl.classList.remove('hidden');
+        }
+      }
+    } catch {}
+
+    const syncConnectivityBanner = () => {
+      const el = document.getElementById('offlineBanner');
+      if (el) el.classList.toggle('hidden', navigator.onLine);
+    };
+    syncConnectivityBanner();
+    window.addEventListener('offline', syncConnectivityBanner);
+    window.addEventListener('online', () => {
+      syncConnectivityBanner();
+      showToast('Back online — synced!', 'success');
+    });
+
     completeGoogleRedirect().catch(err => showAuthError(err));
 
     onAuthStateChanged(auth, async fbUser => {
@@ -500,14 +532,324 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
     }
   }
 
+  function getConnectUrl(uid) {
+    return `${window.location.origin}/app?uid=${encodeURIComponent(uid || '')}`;
+  }
+
+  function stopQrScannerStream() {
+    if (qrScanTimer) {
+      clearInterval(qrScanTimer);
+      qrScanTimer = null;
+    }
+    if (qrScanStream) {
+      qrScanStream.getTracks().forEach(t => t.stop());
+      qrScanStream = null;
+    }
+  }
+
+  async function showConnectUserCard(peer) {
+    if (!peer || !currentUser) return;
+    if (peer.id === currentUser.id) {
+      showToast('This is your own Barta ID Pass!', 'success');
+      return;
+    }
+    stopQrScannerStream();
+    const name = prefs.nicknames?.[peer.id] || peer.displayName || peer.username || peer.email || 'Barta User';
+    const bartaId = peer.bartaId || getBartaIdCode(peer.id);
+    const isSaved = (currentUser.savedContactIds || []).includes(peer.id);
+
+    infoModalTitle.textContent = 'Connect on Barta';
+    infoModalBody.innerHTML = `
+      <div style="text-align:center;padding:8px 4px;">
+        <div class="avatar-circle lg" style="margin:0 auto 10px;">
+          ${peer.avatarUrl ? `<img src="${escapeHtml(peer.avatarUrl)}" alt="">` : escapeHtml(name[0].toUpperCase())}
+        </div>
+        <h3 style="margin-bottom:4px;">${escapeHtml(name)}</h3>
+        <div class="muted-text" style="margin-bottom:6px;">@${escapeHtml(peer.username || 'barta')} • ${escapeHtml(bartaId)}</div>
+        <div class="muted-text" style="margin-bottom:14px;">${escapeHtml(peer.statusMessage || 'Hey there! I am using Barta Chat.')}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" id="qrSaveContactOnlyBtn" class="btn-barta-pill-dark">${isSaved ? '✓ Saved' : '★ Save Contact'}</button>
+          <button type="button" id="qrConnectChatBtn" class="btn-barta-pill-green">💬 Connect &amp; Chat</button>
+        </div>
+      </div>
+    `;
+    roomInfoModal.classList.remove('hidden');
+
+    document.getElementById('qrSaveContactOnlyBtn')?.addEventListener('click', async () => {
+      if (!isSaved) {
+        await toggleSavedContact(currentUser.id, peer.id, true);
+        if (!Array.isArray(currentUser.savedContactIds)) currentUser.savedContactIds = [];
+        currentUser.savedContactIds.push(peer.id);
+      }
+      renderContacts();
+      roomInfoModal.classList.add('hidden');
+      showToast(`${name} added to Saved Contacts!`, 'success');
+    });
+
+    document.getElementById('qrConnectChatBtn')?.addEventListener('click', async () => {
+      try {
+        if (!isSaved) {
+          await toggleSavedContact(currentUser.id, peer.id, true).catch(() => {});
+          if (!Array.isArray(currentUser.savedContactIds)) currentUser.savedContactIds = [];
+          currentUser.savedContactIds.push(peer.id);
+        }
+        const ch = await resolveOrCreateDirectChannel(currentUser, peer);
+        roomInfoModal.classList.add('hidden');
+        switchToSection('chats');
+        openChannelRoom(ch.id);
+        showToast(`Connected with ${name}!`, 'success');
+      } catch (err) {
+        showToast(`Connect error: ${err.message}`, 'error');
+      }
+    });
+  }
+
+  async function handleConnectPayload(raw) {
+    const parsed = parseBartaConnectPayload(raw);
+    if (!parsed || !currentUser) return;
+    if (parsed.type === 'group') {
+      try {
+        const ch = await joinGroupByCode(parsed.code, currentUser.id);
+        roomInfoModal.classList.add('hidden');
+        switchToSection('groups');
+        openChannelRoom(ch.id);
+        showToast(`Joined group "${ch.name || parsed.code}"!`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+      return;
+    }
+
+    showToast('Looking up Barta user...');
+    const peer = await fetchUserByIdOrCode(parsed.value, allUsers);
+    if (!peer) {
+      showToast(`No Barta user found for "${parsed.value}"`, 'error');
+      return;
+    }
+    await showConnectUserCard(peer);
+  }
+
+  function openQrConnectModal(initialTab = 'myqr') {
+    if (!currentUser) return;
+    stopQrScannerStream();
+    const code = getBartaIdCode(currentUser.id);
+    const connectUrl = getConnectUrl(currentUser.id);
+
+    infoModalTitle.textContent = 'Barta QR Pass & Connect';
+    infoModalBody.innerHTML = `
+      <div class="qr-tab-bar">
+        <button type="button" class="qr-tab-btn ${initialTab === 'myqr' ? 'active' : ''}" id="qrTabMyBtn">My QR Code</button>
+        <button type="button" class="qr-tab-btn ${initialTab === 'scan' ? 'active' : ''}" id="qrTabScanBtn">Scan &amp; Connect</button>
+      </div>
+
+      <div id="qrPaneMy" class="${initialTab === 'myqr' ? '' : 'hidden'}">
+        <div class="qr-pass-card">
+          <div class="qr-canvas-frame">
+            <canvas id="myQrCanvas"></canvas>
+          </div>
+          <h3>${escapeHtml(currentUser.displayName || 'Barta User')}</h3>
+          <p style="color:var(--barta-emerald);font-weight:800;margin:4px 0;">ID: ${escapeHtml(code)}</p>
+          <p class="muted-text">@${escapeHtml(currentUser.username || 'barta')} • Scan with any camera or Barta</p>
+          <div class="qr-action-row">
+            <button type="button" id="qrSharePassBtn" class="btn-primary-sm">🔗 Share</button>
+            <button type="button" id="qrDownloadPngBtn" class="btn-secondary-sm">⬇ Save PNG</button>
+            <button type="button" id="qrCopyLinkBtn" class="btn-secondary-sm">❐ Copy Link</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="qrPaneScan" class="${initialTab === 'scan' ? '' : 'hidden'}">
+        <video id="qrScanVideo" class="qr-scanner-video hidden" playsinline autoplay muted></video>
+        <div id="qrCameraStatus" class="muted-text" style="text-align:center;margin-bottom:10px;">
+          Scan another person's Barta QR Pass, upload a QR image, or paste their link / Barta ID below.
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+          <button type="button" id="qrStartCamBtn" class="btn-primary-sm">📷 Start Camera</button>
+          <label for="qrFileUploadInput" class="btn-secondary-sm" style="text-align:center;cursor:pointer;">🖼️ Upload QR</label>
+          <input id="qrFileUploadInput" type="file" accept="image/*" class="hidden">
+        </div>
+        <div class="fmodal-section" style="margin-bottom:0;">
+          <label class="fmodal-label">Paste Connect Link, Barta ID (BT-...), or @username</label>
+          <div style="display:flex;gap:6px;">
+            <input id="qrManualConnectInput" type="text" class="search-input" placeholder="https://.../app?uid=... or BT-...">
+            <button type="button" id="qrManualConnectBtn" class="btn-primary-sm">Connect</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const canvas = document.getElementById('myQrCanvas');
+    if (canvas) {
+      try {
+        drawQrToCanvas(canvas, connectUrl, { size: 220, fg: '#05231c', bg: '#ffffff' });
+      } catch (e) {
+        console.warn('QR render error:', e);
+      }
+    }
+
+    const tabMyBtn = document.getElementById('qrTabMyBtn');
+    const tabScanBtn = document.getElementById('qrTabScanBtn');
+    const paneMy = document.getElementById('qrPaneMy');
+    const paneScan = document.getElementById('qrPaneScan');
+
+    tabMyBtn?.addEventListener('click', () => {
+      stopQrScannerStream();
+      document.getElementById('qrScanVideo')?.classList.add('hidden');
+      tabMyBtn.classList.add('active');
+      tabScanBtn?.classList.remove('active');
+      paneMy?.classList.remove('hidden');
+      paneScan?.classList.add('hidden');
+    });
+
+    tabScanBtn?.addEventListener('click', () => {
+      tabScanBtn.classList.add('active');
+      tabMyBtn?.classList.remove('active');
+      paneScan?.classList.remove('hidden');
+      paneMy?.classList.add('hidden');
+    });
+
+    document.getElementById('qrSharePassBtn')?.addEventListener('click', async () => {
+      const shareText = `Connect with me on Barta Chat! My Barta ID is ${code}: ${connectUrl}`;
+      try {
+        if (canvas && navigator.canShare) {
+          const blob = await qrCanvasToPngBlob(canvas);
+          if (blob) {
+            const file = new File([blob], `Barta-QR-${code}.png`, { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ title: 'My Barta QR Pass', text: shareText, files: [file] });
+              return;
+            }
+          }
+        }
+        if (navigator.share) {
+          await navigator.share({ title: 'Connect on Barta Chat', text: shareText, url: connectUrl });
+          return;
+        }
+      } catch {}
+      await navigator.clipboard?.writeText(connectUrl);
+      showToast('Connect link copied to clipboard!', 'success');
+    });
+
+    document.getElementById('qrDownloadPngBtn')?.addEventListener('click', async () => {
+      if (!canvas) return;
+      const blob = await qrCanvasToPngBlob(canvas);
+      if (!blob) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Barta-QR-${code}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('QR Code image saved!', 'success');
+    });
+
+    document.getElementById('qrCopyLinkBtn')?.addEventListener('click', async () => {
+      await navigator.clipboard?.writeText(connectUrl);
+      showToast('Connect link copied!', 'success');
+    });
+
+    document.getElementById('qrManualConnectBtn')?.addEventListener('click', () => {
+      const val = document.getElementById('qrManualConnectInput')?.value.trim();
+      if (!val) return showToast('Paste a Barta link or ID first', 'error');
+      handleConnectPayload(val);
+    });
+
+    const camBtn = document.getElementById('qrStartCamBtn');
+    const videoEl = document.getElementById('qrScanVideo');
+    const statusEl = document.getElementById('qrCameraStatus');
+
+    camBtn?.addEventListener('click', async () => {
+      if (qrScanStream) {
+        stopQrScannerStream();
+        videoEl?.classList.add('hidden');
+        camBtn.textContent = '📷 Start Camera';
+        if (statusEl) statusEl.textContent = 'Camera stopped.';
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        showToast('Camera unavailable in this browser — upload a QR image or paste link.', 'error');
+        return;
+      }
+      try {
+        qrScanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        if (videoEl) {
+          videoEl.srcObject = qrScanStream;
+          videoEl.classList.remove('hidden');
+          await videoEl.play().catch(() => {});
+        }
+        camBtn.textContent = '⏹ Stop Camera';
+
+        if ('BarcodeDetector' in window) {
+          const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+          if (statusEl) statusEl.textContent = 'Point camera at a Barta QR Pass...';
+          qrScanTimer = setInterval(async () => {
+            if (!videoEl || videoEl.readyState < 2) return;
+            try {
+              const found = await detector.detect(videoEl);
+              if (found && found.length > 0 && found[0].rawValue) {
+                stopQrScannerStream();
+                await handleConnectPayload(found[0].rawValue);
+              }
+            } catch {}
+          }, 260);
+        } else {
+          if (statusEl) {
+            statusEl.textContent = 'Live auto-decode is not supported on this browser; use Google Lens / phone camera to scan or paste link below.';
+          }
+        }
+      } catch (err) {
+        showToast(`Camera error: ${err.message}`, 'error');
+      }
+    });
+
+    document.getElementById('qrFileUploadInput')?.addEventListener('change', async e => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      if (!('BarcodeDetector' in window)) {
+        showToast('QR image decode needs Chrome/Edge BarcodeDetector; paste the connect link below.', 'error');
+        return;
+      }
+      try {
+        const bitmap = await createImageBitmap(file);
+        const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+        const found = await detector.detect(bitmap);
+        if (found && found.length > 0 && found[0].rawValue) {
+          await handleConnectPayload(found[0].rawValue);
+        } else {
+          showToast('No QR code detected in that image.', 'error');
+        }
+      } catch (err) {
+        showToast(`Could not read QR image: ${err.message}`, 'error');
+      }
+    });
+
+    roomInfoModal.classList.remove('hidden');
+  }
+
   function enterApp() {
     authScreen.classList.add('hidden');
     mainApp.classList.remove('hidden');
+    document.getElementById('authConnectNotice')?.classList.add('hidden');
     updateProfileUi();
     startRealtimeSubscriptions();
+
+    const queued = pendingConnectPayload || sessionStorage.getItem('barta_pending_connect');
+    if (queued) {
+      pendingConnectPayload = null;
+      sessionStorage.removeItem('barta_pending_connect');
+      try {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('uid');
+        cleanUrl.searchParams.delete('connect');
+        history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search);
+      } catch {}
+      setTimeout(() => { handleConnectPayload(queued); }, 350);
+    }
   }
 
   function leaveApp() {
+    stopQrScannerStream();
     stopRealtimeSubscriptions();
     currentUser = null;
     activeChannelId = null;
@@ -786,7 +1128,7 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
           });
           if (pendingSignupPhotoFile && user?.id) {
             try {
-              const avatarUrl = await uploadMediaFile(pendingSignupPhotoFile, `avatars/${user.id}`);
+              const avatarUrl = await uploadMediaFile('avatars', user.id, pendingSignupPhotoFile, 'jpg');
               await updateUserProfile(user.id, { avatarUrl });
             } catch (e) {
               console.warn('Optional signup avatar upload skipped:', e.message);
@@ -1096,6 +1438,7 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
 
     document.querySelectorAll('[data-close-modal]').forEach(btn => {
       btn.addEventListener('click', () => {
+        stopQrScannerStream();
         document.getElementById(btn.dataset.closeModal).classList.add('hidden');
       });
     });
@@ -1369,17 +1712,21 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
     document.getElementById('addContactBtn')?.addEventListener('click', () => {
       openAddContactModal(getFeatureCtx());
     });
+    document.getElementById('contactsQrConnectBtn')?.addEventListener('click', () => {
+      openQrConnectModal('scan');
+    });
     document.getElementById('contactsNewGroupBtn')?.addEventListener('click', () => {
       openCreateGroupModal();
     });
     document.getElementById('inviteFriendsPillBtn')?.addEventListener('click', async () => {
-      const bartaId = getBartaIdCode(currentUser?.id);
-      const text = `Connect with me on Barta Chat! My Barta ID is ${bartaId}. https://barta-web.vercel.app`;
+      const code = getBartaIdCode(currentUser?.id);
+      const url = getConnectUrl(currentUser?.id);
+      const text = `Connect with me on Barta Chat! My Barta ID is ${code}: ${url}`;
       if (navigator.share) {
-        try { await navigator.share({ title: 'Invite to Barta Chat', text }); return; } catch {}
+        try { await navigator.share({ title: 'Connect on Barta Chat', text, url }); return; } catch {}
       }
-      await navigator.clipboard?.writeText(text);
-      showToast('Invite link copied to clipboard!', 'success');
+      await navigator.clipboard?.writeText(url);
+      showToast('Connect link copied to clipboard!', 'success');
     });
 
     // Profile & Settings (Screenshots 7 & 8)
@@ -1430,22 +1777,9 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
       });
     });
 
-    const showQrPass = () => {
-      const code = getBartaIdCode(currentUser?.id);
-      infoModalTitle.textContent = 'Barta Digital ID Pass';
-      infoModalBody.innerHTML = `
-        <div style="text-align:center;padding:10px;">
-          <img src="assets/barta_logo_circle.svg" style="width:76px;height:76px;margin-bottom:8px;">
-          <h3>${escapeHtml(currentUser?.displayName || 'Barta User')}</h3>
-          <p style="color:#16DF84;font-weight:800;margin:6px 0;">ID: ${code}</p>
-          <p class="muted-text">${escapeHtml(currentUser?.email || '')}</p>
-        </div>
-      `;
-      roomInfoModal.classList.remove('hidden');
-    };
-    viewQrPassBtn.addEventListener('click', showQrPass);
-    idCardScanBox.addEventListener('click', showQrPass);
-    profileQrTopBtn.addEventListener('click', showQrPass);
+    viewQrPassBtn.addEventListener('click', () => openQrConnectModal('myqr'));
+    idCardScanBox.addEventListener('click', () => openQrConnectModal('scan'));
+    profileQrTopBtn.addEventListener('click', () => openQrConnectModal('myqr'));
 
     copyBartaIdBtn.addEventListener('click', async () => {
       const code = getBartaIdCode(currentUser?.id);
@@ -1459,15 +1793,16 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
 
     const shareProfileFn = async () => {
       const code = getBartaIdCode(currentUser?.id);
-      const text = `Connect with me on Barta Chat! My Barta ID is ${code}`;
+      const url = getConnectUrl(currentUser?.id);
+      const text = `Connect with me on Barta Chat! My Barta ID is ${code}: ${url}`;
       if (navigator.share) {
-        try { await navigator.share({ title: 'Barta Profile', text }); return; } catch {}
+        try { await navigator.share({ title: 'Connect on Barta Chat', text, url }); return; } catch {}
       }
       try {
-        await navigator.clipboard.writeText(text);
-        showToast('Profile link copied!', 'success');
+        await navigator.clipboard.writeText(url);
+        showToast('Connect link copied!', 'success');
       } catch {
-        showToast(text);
+        showToast(url);
       }
     };
     shareProfileBtn.addEventListener('click', shareProfileFn);
@@ -1579,7 +1914,15 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
         openChannelRoom(ch.id);
       },
       openEditProfile: () => editProfileModal.classList.remove('hidden'),
-      openQrPass: () => viewQrPassBtn.click(),
+      openQrPass: () => openQrConnectModal('myqr'),
+      openQrScanner: () => openQrConnectModal('scan'),
+      resolveConnectPayload: raw => handleConnectPayload(raw),
+      onContactsUpdated: () => {
+        renderChatList();
+        renderActiveNow();
+        renderContacts();
+        if (activeChannelId) updateRoomHeader();
+      },
       updatePinLabel: () => {
         const hasPin = Boolean(localStorage.getItem('barta_app_pin'));
         pinStatusLabel.textContent = hasPin ? 'App Lock PIN: Enabled • 2FA & Sessions' : 'End-to-end encryption & security alerts';
@@ -1618,7 +1961,7 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
 
     activeNowStrip.innerHTML = '';
     shown.forEach(peer => {
-      const name = peer.displayName || peer.username || 'Barta User';
+      const name = prefs.nicknames?.[peer.id] || peer.displayName || peer.username || 'Barta User';
       const el = document.createElement('div');
       el.className = 'active-peer-item';
       el.innerHTML = `
@@ -1647,8 +1990,9 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
     }
     const peerId = (ch.participantIds || []).find(id => id !== currentUser?.id);
     const peer = peerId ? usersMap.get(peerId) : null;
+    const nick = peerId ? prefs.nicknames?.[peerId] : '';
     return {
-      name: (peer && (peer.displayName || peer.username)) || ch.name || 'Barta User',
+      name: nick || (peer && (peer.displayName || peer.username)) || ch.name || 'Barta User',
       avatar: (peer && peer.avatarUrl) || ch.avatarUrl || '',
       online: Boolean(peer ? peer.isOnline : ch.isOnline),
       peer
@@ -1920,6 +2264,37 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
 
     roomPinBtn.textContent = ch.isPinned ? '📍' : '📌';
     roomMuteBtn.textContent = ch.isMuted ? '🔇' : '🔔';
+
+    const banner = document.getElementById('pinnedMsgBanner');
+    const pinTextEl = document.getElementById('pinnedMsgText');
+    const pinJumpEl = document.getElementById('pinnedMsgJump');
+    const unpinBtn = document.getElementById('unpinMsgBannerBtn');
+    if (banner && pinTextEl) {
+      if (ch.pinnedMessageId && ch.pinnedMessageText) {
+        pinTextEl.textContent = ch.pinnedMessageText;
+        banner.classList.remove('hidden');
+        if (pinJumpEl) {
+          pinJumpEl.onclick = () => {
+            const target = messagesList.querySelector(`[data-msg-id="${CSS.escape(ch.pinnedMessageId)}"]`);
+            if (target) {
+              target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              target.classList.add('msg-highlight-flash');
+              setTimeout(() => target.classList.remove('msg-highlight-flash'), 1600);
+            }
+          };
+        }
+        if (unpinBtn) {
+          const canUnpin = !ch.isGroup || ch.ownerId === currentUser?.id || (ch.adminIds || []).includes(currentUser?.id) || ch.permissions?.onlyAdminsCanPinMessages === false;
+          unpinBtn.classList.toggle('hidden', !canUnpin);
+          unpinBtn.onclick = async () => {
+            await pinChannelMessage(ch.id, null);
+            showToast('Message unpinned');
+          };
+        }
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
   }
 
   function createVoiceNotePlayer(url, captionText, timeLabel, tick) {
@@ -2023,11 +2398,12 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
       const isMe = m.senderId === currentUser?.id;
       const wrap = document.createElement('div');
       wrap.className = `msg-wrap ${isMe ? 'me' : 'peer'}`;
+      wrap.dataset.msgId = m.id;
 
       if (!isMe) {
         const senderLbl = document.createElement('div');
         senderLbl.className = 'msg-peer-label';
-        senderLbl.textContent = m.senderName || 'Barta User';
+        senderLbl.textContent = prefs.nicknames?.[m.senderId] || m.senderName || 'Barta User';
         wrap.appendChild(senderLbl);
       }
 
@@ -2040,6 +2416,9 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
         bubble.appendChild(createVoiceNotePlayer(m.mediaUrl, m.content, timeLabel, tick));
       } else {
         let inner = '';
+        if (m.isForwarded) {
+          inner += `<div class="msg-forwarded-lbl">↪ Forwarded</div>`;
+        }
         if (m.replyToText) {
           inner += `<div class="msg-reply-quote">${escapeHtml(m.replyToText)}</div>`;
         }
@@ -2062,7 +2441,7 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
         rowAvatar.className = 'msg-row-with-avatar';
         const mini = document.createElement('div');
         mini.className = 'msg-peer-mini-av';
-        mini.textContent = (m.senderName || 'B')[0].toUpperCase();
+        mini.textContent = (prefs.nicknames?.[m.senderId] || m.senderName || 'B')[0].toUpperCase();
         rowAvatar.appendChild(mini);
         rowAvatar.appendChild(bubble);
         wrap.appendChild(rowAvatar);
@@ -2094,6 +2473,28 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
       replyBtn.addEventListener('click', () => setReply(m.id, m.content || m.mediaType));
       actions.appendChild(replyBtn);
 
+      const fwdBtn = document.createElement('button');
+      fwdBtn.className = 'msg-mini-btn';
+      fwdBtn.type = 'button';
+      fwdBtn.textContent = 'Forward';
+      fwdBtn.addEventListener('click', () => openForwardMessageModal(m));
+      actions.appendChild(fwdBtn);
+
+      const canPin = !ch?.isGroup || ch.ownerId === currentUser?.id || (ch.adminIds || []).includes(currentUser?.id) || ch.permissions?.onlyAdminsCanPinMessages === false;
+      if (canPin) {
+        const pinBtn = document.createElement('button');
+        pinBtn.className = 'msg-mini-btn';
+        pinBtn.type = 'button';
+        pinBtn.textContent = ch?.pinnedMessageId === m.id ? 'Unpin' : 'Pin';
+        pinBtn.addEventListener('click', async () => {
+          if (!activeChannelId) return;
+          const next = ch?.pinnedMessageId === m.id ? null : m;
+          await pinChannelMessage(activeChannelId, next, currentUser?.displayName || 'User');
+          showToast(next ? 'Message pinned in chat!' : 'Message unpinned');
+        });
+        actions.appendChild(pinBtn);
+      }
+
       const reactBtn = document.createElement('button');
       reactBtn.className = 'msg-mini-btn react-trigger';
       reactBtn.type = 'button';
@@ -2114,6 +2515,58 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
       messagesList.appendChild(wrap);
     });
     messagesList.scrollTop = messagesList.scrollHeight;
+  }
+
+  function openForwardMessageModal(msg) {
+    const modal = document.getElementById('featureDetailModal');
+    document.getElementById('featureModalTitle').textContent = 'Forward Message';
+    const bodyEl = document.getElementById('featureModalBody');
+    const channelItems = allChannels.filter(c => !c.isArchived);
+    const peerItems = allUsers.filter(u => u.id !== currentUser?.id);
+
+    bodyEl.innerHTML = `
+      <p class="muted-text" style="margin-bottom:10px;">Select a chat or user to forward: "${escapeHtml((msg.content || msg.mediaType || 'Message').slice(0, 60))}"</p>
+      <div class="fmodal-list" style="max-height:320px;overflow-y:auto;">
+        ${channelItems.map(c => {
+          const meta = resolveChannelMeta(c);
+          return `<button type="button" class="fmodal-choice" data-fwd-ch="${escapeHtml(c.id)}"><span>${c.isGroup ? '# ' : ''}${escapeHtml(meta.name)}</span><span>Forward ›</span></button>`;
+        }).join('')}
+        ${peerItems.map(u => {
+          const nm = prefs.nicknames?.[u.id] || u.displayName || u.username || u.email || 'User';
+          return `<button type="button" class="fmodal-choice" data-fwd-user="${escapeHtml(u.id)}"><span>@${escapeHtml(nm)}</span><span>DM ›</span></button>`;
+        }).join('')}
+      </div>
+    `;
+    modal.classList.remove('hidden');
+
+    bodyEl.querySelectorAll('[data-fwd-ch]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        await sendChatMessage(btn.dataset.fwdCh, currentUser, {
+          content: msg.content || '',
+          mediaType: msg.mediaType || 'NONE',
+          mediaUrl: msg.mediaUrl || '',
+          isForwarded: true
+        });
+        closeFeatureModal();
+        showToast('Message forwarded!', 'success');
+      });
+    });
+
+    bodyEl.querySelectorAll('[data-fwd-user]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const peer = usersMap.get(btn.dataset.fwdUser);
+        if (!peer) return;
+        const ch = await resolveOrCreateDirectChannel(currentUser, peer);
+        await sendChatMessage(ch.id, currentUser, {
+          content: msg.content || '',
+          mediaType: msg.mediaType || 'NONE',
+          mediaUrl: msg.mediaUrl || '',
+          isForwarded: true
+        });
+        closeFeatureModal();
+        showToast(`Forwarded to ${peer.displayName || peer.username}!`, 'success');
+      });
+    });
   }
 
   function openReactionPicker(ev, msg) {
@@ -2193,9 +2646,7 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
     recorder.stop();
   }
 
-  function exportActiveChat() {
-    const ch = getActiveChannel();
-    if (!ch) return;
+  function exportChatAsTxt(ch) {
     const lines = activeMessages.map(m =>
       `[${new Date(m.timestamp).toLocaleString()}] ${m.senderName || m.senderId}: ${m.content || m.mediaUrl || m.mediaType}`
     );
@@ -2208,7 +2659,51 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast('Chat exported!', 'success');
+    showToast('Chat exported as .txt!', 'success');
+  }
+
+  function exportChatAsPdf(ch, meta) {
+    const win = window.open('', '_blank', 'width=760,height=900');
+    if (!win) {
+      showToast('Pop-up blocked — allow pop-ups to save PDF', 'error');
+      return;
+    }
+    const rows = activeMessages.map(m => `
+      <div style="margin-bottom:10px;padding:8px 12px;border-radius:10px;border:1px solid #d1e7dd;background:${m.senderId === currentUser?.id ? '#ecfdf5' : '#f8fafc'};">
+        <div style="font-size:11px;color:#475569;margin-bottom:3px;"><strong>${escapeHtml(m.senderName || 'User')}</strong> · ${escapeHtml(new Date(m.timestamp).toLocaleString())}</div>
+        <div style="font-size:13.5px;color:#0f172a;white-space:pre-wrap;">${escapeHtml(m.content || m.mediaUrl || `[${m.mediaType || 'Media'}]`)}</div>
+      </div>
+    `).join('');
+    win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(meta.name)} — Barta Transcript</title></head><body style="font-family:system-ui,sans-serif;padding:24px;max-width:720px;margin:auto;"><h2 style="color:#0b7a5a;margin-bottom:4px;">Barta (Chat) — Conversation Transcript</h2><p style="color:#64748b;font-size:13px;margin-bottom:18px;">Chat: ${escapeHtml(meta.name)} • Exported ${escapeHtml(new Date().toLocaleString())}</p>${rows || '<p>No messages.</p>'}</body></html>`);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 300);
+    showToast('Print / Save as PDF opened!', 'success');
+  }
+
+  function exportActiveChat() {
+    const ch = getActiveChannel();
+    if (!ch) return;
+    const meta = resolveChannelMeta(ch);
+    const modal = document.getElementById('featureDetailModal');
+    document.getElementById('featureModalTitle').textContent = 'Export Chat Transcript';
+    const bodyEl = document.getElementById('featureModalBody');
+    bodyEl.innerHTML = `
+      <p class="muted-text" style="margin-bottom:12px;">Choose export format for "${escapeHtml(meta.name)}":</p>
+      <div class="fmodal-list">
+        <button type="button" class="fmodal-choice" id="expTxtBtn"><span>📄 Export as Text (.txt)</span><span>›</span></button>
+        <button type="button" class="fmodal-choice" id="expPdfBtn"><span>🖨️ Export as PDF (.pdf)</span><span>›</span></button>
+      </div>
+    `;
+    modal.classList.remove('hidden');
+    bodyEl.querySelector('#expTxtBtn')?.addEventListener('click', () => {
+      closeFeatureModal();
+      exportChatAsTxt(ch);
+    });
+    bodyEl.querySelector('#expPdfBtn')?.addEventListener('click', () => {
+      closeFeatureModal();
+      exportChatAsPdf(ch, meta);
+    });
   }
 
   function openRoomInfoModal() {
@@ -2226,14 +2721,40 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
     </div>`;
 
     if (ch.isGroup) {
+      const isMeOwner = ch.ownerId === currentUser?.id;
+      const isMeAdmin = isMeOwner || (ch.adminIds || []).includes(currentUser?.id);
+      const perm = ch.permissions || {};
+      const adminsCanEdit = perm.onlyAdminsCanEditInfo !== false;
+      const adminsCanPin = perm.onlyAdminsCanPinMessages !== false;
+      const membersCanEdit = Boolean(perm.membersCanEditInfo);
+
       html += `<div style="margin-bottom:10px;font-size:12.5px;"><strong>Invite Code:</strong> <code>${escapeHtml(ch.inviteCode || ch.id)}</code></div>`;
-      html += `<div style="margin-bottom:10px;font-size:12.5px;"><strong>Members (${(ch.participantIds || []).length}):</strong></div>`;
+      html += `<div style="margin-bottom:8px;font-size:12.5px;"><strong>Members (${(ch.participantIds || []).length}):</strong></div>`;
       (ch.participantIds || []).forEach(uid => {
         const u = usersMap.get(uid);
-        const uname = (u && (u.displayName || u.username)) || uid;
-        const isAdmin = (ch.adminIds || []).includes(uid);
+        const uname = prefs.nicknames?.[uid] || (u && (u.displayName || u.username)) || uid;
+        const isAdmin = (ch.adminIds || []).includes(uid) || ch.ownerId === uid;
         html += `<div class="chat-row"><div class="avatar-circle small">${escapeHtml(uname[0].toUpperCase())}</div><div style="flex:1"><strong>${escapeHtml(uname)}</strong>${isAdmin ? ' <span class="unread-pill">Admin</span>' : ''}</div></div>`;
       });
+
+      if (isMeAdmin) {
+        html += `<div class="fmodal-section" style="margin-top:12px;">
+          <div style="font-weight:800;font-size:12.5px;margin-bottom:6px;color:var(--barta-emerald);">Group Permissions</div>
+          <label class="fmodal-toggle" style="padding:5px 0;">
+            <span>Admins can edit group info</span>
+            <input type="checkbox" class="switch-input" id="gpAdminsEdit" ${adminsCanEdit ? 'checked' : ''}>
+          </label>
+          <label class="fmodal-toggle" style="padding:5px 0;">
+            <span>Admins can pin messages</span>
+            <input type="checkbox" class="switch-input" id="gpAdminsPin" ${adminsCanPin ? 'checked' : ''}>
+          </label>
+          <label class="fmodal-toggle" style="padding:5px 0;">
+            <span>Members can edit group info</span>
+            <input type="checkbox" class="switch-input" id="gpMembersEdit" ${membersCanEdit ? 'checked' : ''}>
+          </label>
+        </div>`;
+      }
+
       const nonMembers = allUsers.filter(u => !(ch.participantIds || []).includes(u.id));
       if (nonMembers.length > 0) {
         html += `<div style="display:flex;gap:6px;margin-top:10px;">
@@ -2248,12 +2769,50 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
         <button id="leaveGroupBtn" class="btn-danger" style="flex:1">Leave Group</button>
       </div>`;
     } else {
+      if (meta.peer) {
+        const curNick = prefs.nicknames?.[meta.peer.id] || '';
+        html += `<div class="fmodal-section">
+          <label class="fmodal-label">Custom Local Nickname</label>
+          <div style="display:flex;gap:6px;">
+            <input id="peerNickInput" type="text" class="search-input" value="${escapeHtml(curNick)}" placeholder="Set nickname for ${escapeHtml(meta.name)}...">
+            <button id="peerNickSaveBtn" type="button" class="btn-primary-sm">Save</button>
+          </div>
+        </div>`;
+      }
       html += `<div style="display:flex;gap:8px;margin-top:14px;">
         <button id="archiveChatBtn" class="btn-secondary-sm" style="flex:1">${ch.isArchived ? 'Unarchive Chat' : 'Archive Chat'}</button>
       </div>`;
     }
 
     infoModalBody.innerHTML = html;
+
+    const bindPerm = (elId, key) => {
+      document.getElementById(elId)?.addEventListener('change', async e => {
+        const nextPerm = { ...(ch.permissions || {}), [key]: e.target.checked };
+        ch.permissions = nextPerm;
+        await updateChannelFields(ch.id, { permissions: nextPerm });
+        showToast('Group permissions updated!', 'success');
+      });
+    };
+    bindPerm('gpAdminsEdit', 'onlyAdminsCanEditInfo');
+    bindPerm('gpAdminsPin', 'onlyAdminsCanPinMessages');
+    bindPerm('gpMembersEdit', 'membersCanEditInfo');
+
+    document.getElementById('peerNickSaveBtn')?.addEventListener('click', () => {
+      if (!meta.peer) return;
+      const val = document.getElementById('peerNickInput')?.value.trim() || '';
+      if (!prefs.nicknames) prefs.nicknames = {};
+      if (val) prefs.nicknames[meta.peer.id] = val;
+      else delete prefs.nicknames[meta.peer.id];
+      savePrefs(prefs);
+      updateRoomHeader();
+      renderChatList();
+      renderActiveNow();
+      renderContacts();
+      roomInfoModal.classList.add('hidden');
+      showToast(val ? `Nickname saved as "${val}"` : 'Nickname cleared', 'success');
+    });
+
     const addMemberBtn = document.getElementById('addMemberBtn');
     const addMemberSelect = document.getElementById('addMemberSelect');
     if (addMemberBtn && addMemberSelect) {
@@ -2650,13 +3209,15 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
     const list = combined.filter(u => {
       if (contactsFilter === 'online' && u.isManual) return false;
       if (contactsFilter === 'saved' && !savedIds.has(u.id) && !u.isManual) return false;
-      if (q && !`${u.displayName || ''} ${u.username || ''} ${u.email || ''} ${u.phone || ''} ${u.bartaId || ''}`.toLowerCase().includes(q)) {
+      const btCode = u.isManual ? '' : getBartaIdCode(u.id);
+      const nick = prefs.nicknames?.[u.id] || '';
+      if (q && !`${nick} ${u.displayName || ''} ${u.username || ''} ${u.email || ''} ${u.phone || ''} ${u.bartaId || ''} ${btCode}`.toLowerCase().includes(q)) {
         return false;
       }
       return true;
     }).sort((a, b) => {
-      const na = (a.displayName || a.username || a.email || 'Z').toLowerCase();
-      const nb = (b.displayName || b.username || b.email || 'Z').toLowerCase();
+      const na = (prefs.nicknames?.[a.id] || a.displayName || a.username || a.email || 'Z').toLowerCase();
+      const nb = (prefs.nicknames?.[b.id] || b.displayName || b.username || b.email || 'Z').toLowerCase();
       return na.localeCompare(nb);
     });
 
@@ -2671,7 +3232,7 @@ import { ico, fingerprintIco, eyeToggleIco, BARTA_LOGO_HTML } from './icons.js';
     let lastLetter = '';
 
     list.forEach(u => {
-      const name = u.displayName || u.username || u.email || 'Barta User';
+      const name = prefs.nicknames?.[u.id] || u.displayName || u.username || u.email || 'Barta User';
       const firstChar = (name[0] || '#').toUpperCase();
       const letter = /[A-Z]/.test(firstChar) ? firstChar : '#';
 

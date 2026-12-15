@@ -364,6 +364,8 @@ footer a{color:var(--mint);text-decoration:none}
 <script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
 <script>
 (function(){
+var p=new URLSearchParams(location.search);var qrUid=p.get('uid')||p.get('connect');
+if(qrUid){location.replace('/app?uid='+encodeURIComponent(qrUid));return;}
 var io=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target);}})},{threshold:.15});
 document.querySelectorAll('.pn,.t,.cd').forEach(function(e,i){e.style.transitionDelay=(i%4)*.08+'s';io.observe(e);});
 document.querySelectorAll('.cd').forEach(function(c){

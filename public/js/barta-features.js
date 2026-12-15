@@ -42,6 +42,7 @@ export const DEFAULT_PREFS = {
   securityAlerts: true,
   twoStepPin: '',
   lockedChats: {},
+  nicknames: {},
   manualContacts: []
 };
 
@@ -57,6 +58,7 @@ export function loadPrefs() {
       notifications: { ...DEFAULT_PREFS.notifications, ...(parsed.notifications || {}) },
       autoDownload: { ...DEFAULT_PREFS.autoDownload, ...(parsed.autoDownload || {}) },
       lockedChats: parsed.lockedChats || {},
+      nicknames: parsed.nicknames || {},
       manualContacts: Array.isArray(parsed.manualContacts) ? parsed.manualContacts : []
     };
   } catch {
@@ -159,8 +161,9 @@ export function openAccountSettingsModal(ctx) {
     openQrPass?.();
   });
   body?.querySelector('#fmCopyLinkBtn')?.addEventListener('click', async () => {
-    await navigator.clipboard?.writeText(`https://barta.chat/u/${bartaId}`);
-    showToast('Barta QR Link copied!');
+    const url = `${window.location.origin}/app?uid=${encodeURIComponent(currentUser?.id || bartaId)}`;
+    await navigator.clipboard?.writeText(url);
+    showToast('Barta Connect Link copied!', 'success');
   });
 }
 
@@ -467,8 +470,10 @@ export function openAboutBartaModal() {
 }
 
 export function openContactInfoModal(ctx, user) {
-  const { currentUser, escapeHtml, showToast, startChatWithUser, toggleBlockUser, toggleSavedContact } = ctx;
-  const name = user.displayName || user.username || user.email || 'Barta User';
+  const { currentUser, prefs, escapeHtml, showToast, startChatWithUser, toggleBlockUser, toggleSavedContact, onContactsUpdated } = ctx;
+  const rawName = user.displayName || user.username || user.email || 'Barta User';
+  const customNick = prefs?.nicknames?.[user.id] || '';
+  const name = customNick || rawName;
   const bartaId = user.bartaId || `BT-${(user.id || '000000').slice(0, 6).toUpperCase()}`;
   const isBlocked = (currentUser?.blockedUserIds || []).includes(user.id);
   const isSaved = (currentUser?.savedContactIds || []).includes(user.id);
@@ -483,6 +488,11 @@ export function openContactInfoModal(ctx, user) {
       <div class="muted-text" style="margin-top:4px;">${user.isOnline ? '🟢 Online Now' : 'Offline'}</div>
     </div>
     <div class="fmodal-section">
+      <div class="fmodal-row"><span>Custom Nickname</span><strong>${escapeHtml(customNick || 'None')}</strong></div>
+      <div style="display:flex;gap:6px;margin:8px 0 10px;">
+        <input id="ciNicknameInput" type="text" class="search-input" value="${escapeHtml(customNick)}" placeholder="Set local nickname for ${escapeHtml(rawName)}..." style="flex:1;">
+        <button type="button" id="ciSaveNickBtn" class="btn-primary-sm">Save</button>
+      </div>
       <div class="fmodal-row"><span>About / Bio</span><strong>${escapeHtml(user.statusMessage || 'Hey there! I am using Barta Chat.')}</strong></div>
       <div class="fmodal-row"><span>Phone Number</span><strong>${escapeHtml(user.phone || 'Not set')}</strong></div>
       <div class="fmodal-row"><span>Email</span><strong>${escapeHtml(user.email || 'Not set')}</strong></div>
@@ -495,6 +505,16 @@ export function openContactInfoModal(ctx, user) {
       <button type="button" id="ciBlockBtn" class="btn-danger-sm">${isBlocked ? 'Unblock' : '🚫 Block'}</button>
     </div>
   `);
+  body?.querySelector('#ciSaveNickBtn')?.addEventListener('click', () => {
+    const val = body.querySelector('#ciNicknameInput')?.value.trim() || '';
+    if (!prefs.nicknames) prefs.nicknames = {};
+    if (val) prefs.nicknames[user.id] = val;
+    else delete prefs.nicknames[user.id];
+    savePrefs(prefs);
+    onContactsUpdated?.();
+    showToast(val ? `Nickname saved as "${val}"` : 'Custom nickname cleared', 'success');
+    closeFeatureModal();
+  });
   body?.querySelector('#ciMsgBtn')?.addEventListener('click', () => {
     closeFeatureModal();
     startChatWithUser(user);
@@ -516,34 +536,52 @@ export function openContactInfoModal(ctx, user) {
 }
 
 export function openAddContactModal(ctx) {
-  const { allUsers, currentUser, toggleSavedContact, showToast, prefs } = ctx;
+  const { allUsers, currentUser, toggleSavedContact, showToast, prefs, openQrScanner, resolveConnectPayload } = ctx;
   const body = openModal('Add Contact', `
-    <p class="muted-text" style="margin-bottom:10px;">Search by Barta ID (BT-...), email, or phone number, or save a local phonebook contact.</p>
-    <input id="acQuery" type="text" class="search-input" placeholder="Name, @username, email, or phone..." style="margin-bottom:8px;">
-    <input id="acName" type="text" class="search-input" placeholder="Display Name (for local contact)" style="margin-bottom:12px;">
-    <div class="fmodal-actions">
+    <p class="muted-text" style="margin-bottom:10px;">Paste a Barta QR / Connect Link, Barta ID (BT-...), email, or phone number — or scan a QR Pass.</p>
+    <input id="acQuery" type="text" class="search-input" placeholder="Link, BT-XXXXXX, @username, email, or phone..." style="margin-bottom:8px;">
+    <input id="acName" type="text" class="search-input" placeholder="Display Name (for local phonebook contact)" style="margin-bottom:12px;">
+    <div class="fmodal-actions" style="justify-content:space-between;">
+      <button type="button" id="acScanQrBtn" class="btn-secondary-sm">⊞ Scan QR Code</button>
       <button type="button" id="acSubmitBtn" class="btn-primary-sm">➕ Add Contact</button>
     </div>
   `);
+  body?.querySelector('#acScanQrBtn')?.addEventListener('click', () => {
+    closeFeatureModal();
+    openQrScanner?.();
+  });
   body?.querySelector('#acSubmitBtn')?.addEventListener('click', async () => {
-    const q = body.querySelector('#acQuery').value.trim().toLowerCase();
+    const raw = body.querySelector('#acQuery').value.trim();
     const nm = body.querySelector('#acName').value.trim();
-    if (!q) return showToast('Please enter email, phone, or Barta ID', 'error');
-    const match = allUsers.find(u => u.id !== currentUser?.id && (
-      (u.email || '').toLowerCase() === q ||
-      (u.phone || '').toLowerCase() === q ||
-      (u.username || '').toLowerCase() === q.replace(/^@/, '') ||
-      (u.bartaId || '').toLowerCase() === q
-    ));
+    if (!raw) return showToast('Please enter email, phone, Barta ID, or link', 'error');
+
+    if (/^https?:\/\//i.test(raw) || /^barta:\/\//i.test(raw)) {
+      closeFeatureModal();
+      await resolveConnectPayload?.(raw);
+      return;
+    }
+
+    const q = raw.toLowerCase();
+    const match = allUsers.find(u => {
+      const computedBt = `BT-${String(u.id || '').slice(0, 6).toUpperCase()}`.toLowerCase();
+      return u.id !== currentUser?.id && (
+        u.id === raw ||
+        (u.email || '').toLowerCase() === q ||
+        (u.phone || '').toLowerCase() === q ||
+        (u.username || '').toLowerCase() === q.replace(/^@/, '') ||
+        (u.bartaId || '').toLowerCase() === q ||
+        computedBt === q
+      );
+    });
     if (match) {
       await toggleSavedContact(currentUser.id, match.id, true);
       showToast(`${match.displayName || match.email} added to your contacts!`, 'success');
       closeFeatureModal();
       return;
     }
-    prefs.manualContacts.push({ id: `local_${Date.now()}`, displayName: nm || q, phone: q, isManual: true });
+    prefs.manualContacts.push({ id: `local_${Date.now()}`, displayName: nm || raw, phone: raw, isManual: true });
     savePrefs(prefs);
-    showToast(`${nm || q} saved locally! Invite them to Barta Chat.`, 'success');
+    showToast(`${nm || raw} saved locally! Invite them to Barta Chat.`, 'success');
     closeFeatureModal();
   });
 }

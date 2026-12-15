@@ -68,6 +68,7 @@
           <button class="auth-seg-tab" data-auth-tab="signup" type="button" id="tabSignupLbl">Sign Up</button>
         </div>
 
+        <div id="authConnectNotice" class="auth-otp-hint hidden"></div>
         <div id="authError" class="auth-error hidden"></div>
 
         <!-- LOGIN TAB -->
@@ -253,6 +254,9 @@
 
     <!-- Left/Main Content Pane -->
     <aside id="leftPane" class="left-pane">
+      <div id="offlineBanner" class="offline-banner hidden">
+        <span>⚠ You are offline — messages will sync when reconnected.</span>
+      </div>
       <!-- Broadcast Announcement Banner -->
       <div id="broadcastBanner" class="broadcast-banner hidden">
         <span id="broadcastText"></span>
@@ -534,6 +538,7 @@
           <button class="pill active" data-cfilter="all" type="button">All Contacts</button>
           <button class="pill" data-cfilter="online" type="button">On Barta</button>
           <button class="pill" data-cfilter="saved" type="button">Saved</button>
+          <button class="pill" id="contactsQrConnectBtn" type="button"><span data-ico="qr" data-size="14"></span><span>QR Connect</span></button>
           <button class="pill" id="addContactBtn" type="button"><span data-ico="plus" data-size="14"></span><span>Add</span></button>
           <button class="pill" id="contactsNewGroupBtn" type="button"><span data-ico="grp" data-size="14"></span><span>Group</span></button>
           <button class="pill" id="inviteFriendsPillBtn" type="button"><span data-ico="share" data-size="14"></span><span>Invite</span></button>
@@ -850,6 +855,17 @@
         <div id="roomSearchBar" class="room-search-bar hidden">
           <input id="roomSearchInput" type="search" placeholder="Search messages in this chat..." class="search-input">
           <button id="closeRoomSearchBtn" type="button" class="icon-btn">&times;</button>
+        </div>
+
+        <div id="pinnedMsgBanner" class="pinned-msg-banner hidden">
+          <div id="pinnedMsgJump" class="pinned-msg-body">
+            <span data-ico="pin" data-size="15"></span>
+            <div class="pinned-msg-copy">
+              <strong>Pinned Message</strong>
+              <span id="pinnedMsgText"></span>
+            </div>
+          </div>
+          <button id="unpinMsgBannerBtn" type="button" class="pinned-msg-close" title="Unpin">&times;</button>
         </div>
 
         <div id="messagesList" class="messages-list"></div>
